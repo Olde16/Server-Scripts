@@ -1,0 +1,11 @@
+# Bash configuration. Keep root-owned and outside Apache's DocumentRoot.
+SOURCE='rsync://repo.chimera-linux.org/chimera/'
+MIRROR_DIR=/srv/mirror/chimera
+STATE_DIR=/var/lib/chimera-mirror
+LOG_DIR=/var/log/chimera-mirror
+LOG_DAYS=14
+MAX_DELETE=1000
+DRY_RUN=false
+# Optional executable, called with exit code and logfile on failure.
+FAILURE_HOOK=''
+REQUIRED_PATHS=(apk/latest live/latest apk/keys/x86_64.rsa.pub)

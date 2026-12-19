@@ -1,0 +1,9 @@
+[Unit]
+Description=Hourly Chimera Linux sync
+
+[Timer]
+OnCalendar=*-*-* *:17:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

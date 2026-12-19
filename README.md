@@ -10,6 +10,7 @@ Some entries are intentionally generic utilities. Others are real examples from 
 
 - [API-Endpoints](./API-Endpoints/) — API and server examples
 - [Backups](./Backups/) — backup utilities
+- [Linux Mirror Sync](./Linux-Mirror-Sync/) — scheduled rsync mirror with a Chimera Linux configuration
 
 Each category has its own README. Individual projects should document their requirements, setup, usage, limitations, and security considerations.
 

@@ -1,0 +1,14 @@
+[Unit]
+Description=Chimera Linux repository sync
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/srv/mirror/chimera
+
+[Service]
+Type=oneshot
+User=mirror
+Group=mirror
+WorkingDirectory=/var/lib/chimera-mirror
+ExecStart=/bin/bash /opt/chimera-mirror/mirror.sh
+TimeoutStartSec=infinity
+NoNewPrivileges=yes
