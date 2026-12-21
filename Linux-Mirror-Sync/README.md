@@ -67,9 +67,21 @@ transfer statistics and the last successful UTC timestamp.
 - Keep the Bash configuration root-owned. The service runs as `mirror`.
   Optional `FAILURE_HOOK` is an executable path receiving the exit code and
   log path on errors after logging starts. No external alerts are sent by default.
-- Each sync previews deletions. More than 1,000 stops the run by default.
-  If upstream changes after the preview, rsync can still delete up to
-  `MAX_DELETE` entries before failing. Inspect the upstream before raising this limit.
+- Each preview checks three independent limits. Defaults allow at most
+  25,000 deletions (`MAX_DELETE`), at most 1,000 more deletions than
+  creations (`MAX_NET_DELETE`), and at most 10% loss of total logical file
+  size (`MAX_SIZE_LOSS_PERCENT`). Empty sources and incomplete statistics
+  are rejected. Counts include directories and links. Newly created files
+  do not prove that the deleted files have equivalent replacements.
+- The first run compares against the logical sizes of local regular files.
+  After a successful transfer the reference is `last_success.bytes` in the
+  state directory. A preview never updates this reference.
+- **Upgrade:** Existing configurations retain their absolute `MAX_DELETE`.
+  To adopt the new defaults, set it to 25000 and add the two other limits
+  shown in `mirror.conf.example`. Review the preview before starting the timer.
+- The actual rsync deletion cap is the approved preview count, even when
+  zero (requires rsync 3.0 or newer). A changed source may still cause partial
+  changes up to this cap. The final checks detect drift after transfer.
 - Updates use delayed renames and deletions. They are not atomic snapshots.
   Failures can leave changed files. Readability checks on `REQUIRED_PATHS`
   do not verify package signatures. Use a trusted upstream and keep client

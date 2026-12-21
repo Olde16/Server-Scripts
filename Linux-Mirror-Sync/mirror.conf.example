@@ -4,7 +4,10 @@ MIRROR_DIR=/srv/mirror/chimera
 STATE_DIR=/var/lib/chimera-mirror
 LOG_DIR=/var/log/chimera-mirror
 LOG_DAYS=14
-MAX_DELETE=1000
+# Abort on excessive churn, net loss or loss of logical archive size.
+MAX_DELETE=25000
+MAX_NET_DELETE=1000
+MAX_SIZE_LOSS_PERCENT=10
 DRY_RUN=false
 # Optional executable, called with exit code and logfile on failure.
 FAILURE_HOOK=''
