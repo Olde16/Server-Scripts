@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nodeblick — Bitcoin</title>
+<style>
+:root{color-scheme:dark;--bg:#101317;--panel:#181c22;--line:#2b3038;--text:#f4f4f5;--muted:#a0a9b5;--orange:#f7a94d;--green:#78d6a5;--red:#f08787;--radius:18px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums}main{max-width:1120px;padding:32px 32px 24px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:44px}.brand{display:flex;align-items:center;gap:12px}.coin{width:37px;height:37px;display:grid;place-items:center;background:var(--orange);color:#191512;font-size:24px;font-weight:800;border-radius:11px}.brandname{font-weight:750;font-size:20px;letter-spacing:-.7px}.sub{color:var(--muted);font-size:12px;margin-top:3px}.status{border:1px solid var(--line);border-radius:100px;padding:9px 13px;font-size:12px;display:flex;align-items:center;gap:8px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}.dot.online{background:var(--green);box-shadow:0 0 10px #78d6a548}.dot.offline{background:var(--red)}h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.8px;margin:0 0 7px;font-weight:720}h2{font-size:17px;font-weight:700;letter-spacing:-.25px;margin:0}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px;gap:8px}.hint{font-size:12px;color:var(--muted);line-height:1.55}.intro{margin-bottom:26px}.eyebrow{font-size:12px;color:var(--muted);font-weight:650;letter-spacing:.02em}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;min-width:0}.fee{position:relative;overflow:hidden;padding:22px 22px 19px}.fee.primary{border-color:#a7763b;background:linear-gradient(145deg,#2a2420 0%,var(--panel) 70%)}.feeaccent{color:var(--orange);font-size:12px;font-weight:650}.feename{font-size:14px;font-weight:700;margin-bottom:14px}.number{font-size:43px;letter-spacing:-2px;line-height:1.1;font-weight:720}.fee.primary .number{color:var(--orange)}.unit{font-size:13px;font-weight:500;letter-spacing:0;color:var(--muted);margin-left:4px}.foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;border-top:1px solid var(--line);padding-top:12px;font-size:12px;color:var(--muted);gap:10px}.feefoot{margin:11px 1px 28px}.two{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:14px}.mempoolstats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0 25px}.big{font-size:25px;letter-spacing:-.7px;font-weight:680;white-space:nowrap;margin-top:7px}.bar{height:9px;border-radius:10px;background:#303640;overflow:hidden;margin:12px 0 8px}.fill{height:100%;width:0;background:var(--orange);border-radius:10px;transition:width .5s ease}.space{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.kv{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}.kv:last-child{border-bottom:0;padding-bottom:0}.kv strong{color:var(--text);font-weight:600;text-align:right}.detailgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.chartcard{margin-bottom:14px}.charttop{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.segmented{display:flex;border:1px solid var(--line);padding:3px;border-radius:9px;gap:3px}button{font:inherit;font-size:12px;padding:7px 10px;border:0;border-radius:6px;color:var(--muted);background:transparent;cursor:pointer}button[aria-pressed=true]{color:var(--text);background:#333a44}button:focus-visible{outline:2px solid var(--orange)}.chartwrap{height:205px;margin-top:12px;position:relative}.chartwrap svg{width:100%;height:100%;display:block}.empty{height:100%;display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;padding:12px}.empty[hidden]{display:none}.chartwrap svg[hidden]{display:none}.banner{padding:12px 15px;border-radius:12px;background:#332529;border:1px solid #6b4448;color:#ffd2d2;font-size:13px;line-height:1.5;margin:0 0 18px}.banner[hidden]{display:none}footer{margin-top:24px;color:var(--muted);display:flex;justify-content:space-between;font-size:12px;gap:10px;flex-wrap:wrap}
+@media(max-width:780px){main{padding:22px 18px}header{margin-bottom:30px}.grid3{gap:9px}.card{padding:16px}.number{font-size:34px}.two{grid-template-columns:1fr}.big{font-size:22px}.detailgrid{grid-template-columns:1fr}.foot{align-items:flex-start;flex-direction:column;gap:4px}.feefoot{margin-bottom:20px}}@media(max-width:480px){.grid3{grid-template-columns:1fr}.fee{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px}.feename{margin:0}.foot{grid-column:1/-1;margin-top:7px;flex-direction:row}.number{font-size:36px}.status{font-size:11px}.charttop{flex-direction:column}.mempoolstats{gap:8px}.big{font-size:19px}.unit{font-size:11px}}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><div class="coin" aria-hidden="true">₿</div><div><div class="brandname">Nodeblick</div><div class="sub">Bitcoin · Mempool</div></div></div><div class="status" role="status"><span id="dot" class="dot"></span><span id="status">Verbinde …</span></div></header>
+<div id="banner" class="banner" hidden role="status"></div>
+<div class="intro"><h1>Gebührenempfehlungen</h1><div class="hint">Aus deinem eigenen Bitcoin Core. Zielzeiten sind Richtwerte, keine Bestätigungsgarantie.</div></div>
+<section class="grid3" aria-label="Gebührenempfehlungen">
+<div class="card fee primary"><div class="feename">Schnell</div><div class="number"><span id="fee2">—</span><span class="unit">sat/vB</span></div><div class="foot"><span>≈ 20 Minuten</span><span id="target2">2 Blöcke</span></div></div>
+<div class="card fee"><div class="feename">Normal</div><div class="number"><span id="fee6">—</span><span class="unit">sat/vB</span></div><div class="foot"><span>≈ 1 Stunde</span><span id="target6">6 Blöcke</span></div></div>
+<div class="card fee"><div class="feename">Geduldig</div><div class="number"><span id="fee12">—</span><span class="unit">sat/vB</span></div><div class="foot"><span>≈ 2 Stunden</span><span id="target12">12 Blöcke</span></div></div>
+</section>
+<div class="hint feefoot" id="feeNote">Bitcoin-Core-Schätzungen für die Zielblockanzahl · Aktualisierung alle 15 Sekunden</div>
+<section class="two">
+<div class="card"><div class="sectionhead"><h2>Mempool</h2><span class="hint">Nur diese Node</span></div><div class="mempoolstats"><div><div class="eyebrow">Transaktionen</div><div id="tx" class="big">—</div></div><div><div class="eyebrow">Virtuelle Größe</div><div id="vsize" class="big">—</div></div><div><div class="eyebrow">Gebühren gesamt</div><div id="totalfees" class="big">—</div></div></div><div class="space"><span>RAM-Auslastung Mempool</span><strong id="percent">—</strong></div><div class="bar" role="progressbar" id="meter" aria-label="Mempool-Speicherauslastung" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill" class="fill"></div></div><div id="memory" class="hint">—</div></div>
+<div class="card"><div class="sectionhead"><h2>Aktuelle Mindestgebühren</h2></div><div class="kv"><span>Mempool-Minimum</span><strong id="minimum">—</strong></div><div class="kv"><span>Relay-Minimum</span><strong id="relay">—</strong></div><p class="hint">Das lokale Minimum kann bei einem vollen Mempool steigen. Es ist keine Bestätigungsempfehlung.</p></div>
+</section>
+<section class="card chartcard"><div class="charttop"><div><h2>Mempool-Verlauf</h2><div class="hint">Messwerte der letzten Stunde seit Dashboard-Start</div></div><div class="segmented" aria-label="Diagrammmetrik"><button type="button" aria-pressed="true" data-metric="transactions">Transaktionen</button><button type="button" aria-pressed="false" data-metric="minimum">Min. Fee</button></div></div><div class="chartwrap"><div class="empty" id="empty">Der Verlauf wird aus echten Messwerten aufgebaut.</div><svg id="chart" role="img" aria-label="Zeitverlauf des Mempools" viewBox="0 0 1000 200" preserveAspectRatio="none" hidden></svg></div></section>
+<section class="detailgrid"><div class="card"><h2>Blockchain</h2><div class="kv"><span>Blockhöhe</span><strong id="height">—</strong></div><div class="kv"><span>Synchronisierung</span><strong id="sync">—</strong></div><div class="kv"><span>Speichermodus</span><strong id="prune">—</strong></div><div class="kv"><span>Block- und Undo-Dateien</span><strong id="disk">—</strong></div></div><div class="card"><h2>Netzwerk</h2><div class="kv"><span>Peers</span><strong id="peers">—</strong></div><div class="kv"><span>Eingehend / ausgehend</span><strong id="directions">—</strong></div><div class="kv"><span>Gesendet seit Node-Start</span><strong id="sent">—</strong></div><div class="kv"><span>Empfangen seit Node-Start</span><strong id="received">—</strong></div></div></section>
+<footer><span id="version">Nodeblick · nur lesender Zugriff</span><span id="updated">Noch keine Daten</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(v,d=0)=>v==null||!Number.isFinite(Number(v))?"—":Number(v).toLocaleString("de-DE",{maximumFractionDigits:d});
+const unit=(v,s,d=0)=>v==null?"—":fmt(v,d)+" "+s;
+let history=[],metric="transactions";
+function chart(){
+  const p=history.filter(x=>x[metric]!=null&&Number.isFinite(Number(x[metric])));
+  const svg=$("chart"),empty=$("empty");
+  svg.toggleAttribute("hidden",p.length<2);empty.hidden=p.length>=2;if(p.length<2)return;
+  const w=1000,h=200,l=65,r=20,t=12,b=25;
+  const vals=p.map(x=>+x[metric]), max=Math.max(...vals),min=Math.min(...vals);
+  const low=Math.max(0,min-(max-min)*.2),high=max===min?max+Math.max(1,max*.1):max+(max-min)*.2;
+  const times=p.map(x=>Date.parse(x.time)),start=times[0],end=times[times.length-1];
+  const px=i=>l+(times[i]-start)/Math.max(1,end-start)*(w-l-r);
+  const py=v=>t+(high-v)/(high-low)*(h-t-b);
+  const d=vals.map((v,i)=>(i?"L":"M")+px(i).toFixed(2)+" "+py(v).toFixed(2)).join(" ");
+  let grid="";for(let i=0;i<4;i++){const y=t+i*(h-t-b)/3;grid+='<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" stroke="#2b3038"/><text x="0" y="'+(y+4)+'" fill="#a0a9b5" font-size="12">'+fmt(high-(high-low)*i/3,metric==="minimum"?2:0)+'</text>';}
+  const tm=x=>new Date(x).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+  svg.innerHTML=grid+'<defs><linearGradient id="grad" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#f7a94d" stop-opacity=".24"/><stop offset="1" stop-color="#f7a94d" stop-opacity=".015"/></linearGradient></defs><path d="'+d+' L'+px(vals.length-1)+' '+(h-b)+' L'+l+' '+(h-b)+' Z" fill="url(#grad)"/><path d="'+d+'" stroke="#f7a94d" vector-effect="non-scaling-stroke" stroke-width="2.4" fill="none" stroke-linejoin="round"/><text x="'+l+'" y="196" fill="#a0a9b5" font-size="12">'+tm(start)+'</text><text x="'+(w-r)+'" y="196" text-anchor="end" fill="#a0a9b5" font-size="12">'+tm(end)+'</text>';
+}
+document.querySelectorAll("[data-metric]").forEach(b=>b.onclick=()=>{metric=b.dataset.metric;document.querySelectorAll("[data-metric]").forEach(x=>x.setAttribute("aria-pressed",x===b));chart()});
+function render(data){
+ const s=data.snapshot; $("dot").className="dot "+(data.connected?"online":"offline");$("status").textContent=data.connected?(s?.chain.syncing?"Synchronisierung …":"Node online"):"Node nicht erreichbar";
+ const banner=$("banner");banner.hidden=data.connected;banner.textContent=data.connected?"":(data.error||"Verbindung nicht verfügbar.")+(s?" Letzter Messwert wird angezeigt.":"");
+ if(!s)return;
+ s.fees.forEach(x=>{$("fee"+x.target).textContent=fmt(x.rate,3);$("target"+x.target).textContent=x.actual_target&&x.actual_target!==x.target?"Schätzung: "+x.actual_target+" Blöcke":x.target+" Blöcke";});
+ const noFees=s.fees.some(f=>f.rate==null);
+ $("feeNote").textContent=noFees?"Für einzelne Ziele liegen noch nicht genügend Beobachtungen vor.":"Bitcoin-Core-Schätzungen · Aktualisierung alle 15 Sekunden";
+ const p=s.mempool,n=s.network,c=s.chain;
+ $("tx").textContent=fmt(p.transactions);$("vsize").textContent=unit(p.virtual_bytes==null?null:p.virtual_bytes/1e6,"MvB",2);
+ $("totalfees").textContent=unit(p.total_fees_btc,"BTC",3);
+ const pct=p.capacity>0&&p.memory!=null?Math.min(100,p.memory/p.capacity*100):null;
+ $("percent").textContent=unit(pct,"%",1);$("fill").style.width=(pct||0)+"%";$("meter").setAttribute("aria-valuenow",pct||0);
+ $("memory").textContent=unit(p.memory==null?null:p.memory/1e6,"MB",1)+" von "+unit(p.capacity==null?null:p.capacity/1e6,"MB",1);
+ $("minimum").textContent=unit(p.minimum,"sat/vB",3);$("relay").textContent=unit(p.relay,"sat/vB",3);
+ $("height").textContent=fmt(c.height);$("sync").textContent=c.syncing?unit(c.progress==null?null:c.progress*100,"%",2):"Aktuell";
+ $("prune").textContent=c.pruned?"Pruned":"Archiv";$("disk").textContent=unit(c.disk_bytes==null?null:c.disk_bytes/1e9,"GB",1);
+ $("peers").textContent=fmt(n.connections);$("directions").textContent=fmt(n.inbound)+" / "+fmt(n.outbound);
+ $("sent").textContent=unit(n.sent==null?null:n.sent/1e9,"GB",2);$("received").textContent=unit(n.received==null?null:n.received/1e9,"GB",2);
+ $("version").textContent="Nodeblick · "+(n.version||"Bitcoin Core");$("updated").textContent="Letzte Messung: "+new Date(s.time).toLocaleTimeString("de-DE");
+ history=data.history||[];chart();
+}
+async function refresh(){try{const r=await fetch("/api/status",{cache:"no-store"});if(!r.ok)throw Error();render(await r.json())}catch(e){$("dot").className="dot offline";$("status").textContent="Dashboard getrennt";$("banner").hidden=false;$("banner").textContent="Dashboard nicht erreichbar. Bereits angezeigte Daten sind möglicherweise veraltet."}}
+refresh();setInterval(refresh,15000);
+</script>
+</body></html>

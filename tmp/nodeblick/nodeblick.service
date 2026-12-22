@@ -1,0 +1,19 @@
+[Unit]
+Description=Nodeblick — lokales Bitcoin-Gebührendashboard
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=nodeblick
+Group=nodeblick
+EnvironmentFile=/etc/nodeblick.env
+WorkingDirectory=/opt/nodeblick
+ExecStart=/usr/bin/python3 -B /opt/nodeblick/dashboard.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
