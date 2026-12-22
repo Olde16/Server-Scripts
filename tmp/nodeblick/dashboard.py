@@ -5,17 +5,21 @@ import collections
 import http.client
 import json
 import logging
+import math
 import os
 import threading
 import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.request import Request, urlopen
 
 TARGETS = (2, 6, 12)
 METHODS = ("getblockchaininfo", "getmempoolinfo", "getnetworkinfo", "getnettotals")
 POLL = 15
 HISTORY_INTERVAL = 30
+PRICE_INTERVAL = 60
+PRICE_URL = "https://api.kraken.com/0/public/Ticker?pair=XBTEUR"
 LOG = logging.getLogger("nodeblick")
 
 
@@ -26,6 +30,51 @@ def utc():
 def fee_rate(value):
     """Bitcoin Core returns BTC/kvB; UI displays sat/vB."""
     return round(float(value) * 100_000, 4) if value is not None else None
+
+
+class PriceFeed:
+    """Public BTC/EUR quote, refreshed independently of Bitcoin RPC."""
+    def __init__(self, enabled=True):
+        self.enabled = enabled
+        self.lock = threading.Lock()
+        self.eur = None
+        self.updated = None
+        self.last_success = None
+        self.failed = False
+
+    def poll(self):
+        if not self.enabled:
+            return
+        try:
+            request = Request(PRICE_URL, headers={"Accept": "application/json", "User-Agent": "Nodeblick/1.1"})
+            with urlopen(request, timeout=5) as response:
+                data = json.loads(response.read(65536))
+            if data.get("error") or len(data["result"]) != 1:
+                raise ValueError("Invalid ticker")
+            price = float(next(iter(data["result"].values()))["c"][0])
+            if not math.isfinite(price) or price <= 0:
+                raise ValueError("Invalid price")
+        except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, http.client.HTTPException):
+            with self.lock:
+                if not self.failed:
+                    LOG.warning("BTC/EUR-Kurs nicht erreichbar; Bitcoin-RPC bleibt unverändert.")
+                self.failed = True
+            return
+        with self.lock:
+            self.eur, self.updated, self.last_success = price, utc(), time.monotonic()
+            self.failed = False
+
+    def loop(self):
+        while self.enabled:
+            start = time.monotonic()
+            self.poll()
+            time.sleep(max(1, PRICE_INTERVAL - (time.monotonic() - start)))
+
+    def response(self):
+        with self.lock:
+            stale = self.failed or self.last_success is None or time.monotonic() - self.last_success > 2 * PRICE_INTERVAL
+            return {"enabled": self.enabled, "source": "Kraken", "eur": self.eur,
+                    "updated": self.updated, "stale": stale, "refresh_seconds": PRICE_INTERVAL}
 
 
 class Core:
@@ -87,8 +136,9 @@ class Core:
 
 
 class State:
-    def __init__(self, core):
+    def __init__(self, core, price=None):
         self.core = core
+        self.price = price if price is not None else PriceFeed(enabled=False)
         self.lock = threading.Lock()
         self.latest = None
         self.error = "Warte auf erste Abfrage."
@@ -120,8 +170,10 @@ class State:
 
     def response(self):
         with self.lock:
-            return {"connected": self.error is None, "error": self.error,
-                    "snapshot": self.latest, "history": list(self.history), "refresh_seconds": POLL}
+            result = {"connected": self.error is None, "error": self.error,
+                      "snapshot": self.latest, "history": list(self.history), "refresh_seconds": POLL}
+        result["market"] = self.price.response()
+        return result
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -158,12 +210,15 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     core = Core(os.environ["CORE_HOST"], int(os.environ.get("CORE_PORT", "8332")),
                 os.environ["CORE_USER"], os.environ["CORE_PASSWORD"])
-    state = State(core)
+    price = PriceFeed(enabled=os.environ.get("PRICE_ENABLED", "1").lower() not in ("0", "false", "no", "off"))
+    state = State(core, price)
     server = ThreadingHTTPServer((os.environ.get("BIND_HOST", "127.0.0.1"),
                                  int(os.environ.get("WEB_PORT", "8080"))), Handler)
     server.index = (Path(__file__).parent / "index.html").read_bytes()
     server.state = state
     threading.Thread(target=state.loop, daemon=True).start()
+    if price.enabled:
+        threading.Thread(target=price.loop, daemon=True).start()
     LOG.info("Nodeblick hört auf %s:%s", *server.server_address)
     server.serve_forever()
 

@@ -1,6 +1,6 @@
 # Nodeblick – Bitcoin-Gebührendashboard
 
-Schlanke eigene Weboberfläche für einen vorhandenen Bitcoin-Core-Knoten. Funktioniert mit Pruning. Benötigt weder txindex, Electrs, MariaDB, Docker noch SSH. Alle Messwerte stammen ausschließlich vom eigenen Bitcoin Core. Keine externen Schriftarten, APIs, Preise oder Tracking. Das Dashboard sendet keine Transaktionen und kennt keine Wallet-Befehle.
+Schlanke eigene Weboberfläche für einen vorhandenen Bitcoin-Core-Knoten. Funktioniert mit Pruning. Benötigt weder txindex, Electrs, MariaDB, Docker noch SSH. Alle Blockchain-, Mempool- und Gebührenmesswerte stammen ausschließlich vom eigenen Bitcoin Core. Der optionale BTC/EUR-Kurs stammt von der öffentlichen Kraken-API (standardmäßig aktiv). Keine externen Schriftarten oder Tracking. Das Dashboard sendet keine Transaktionen und kennt keine Wallet-Befehle.
 
 ## 1. LXC vorbereiten
 
@@ -39,7 +39,7 @@ Die erste IP ist die deiner Bitcoin-VM, die zweite die des LXC. Unbedingt beide 
 
 Das Skript speichert die tatsächlichen Zeilen zusätzlich unter /root/nodeblick-bitcoin.conf.txt im LXC. Dieses Dokument enthält lediglich den gehashten RPC-Zugang, nicht das Klartextpasswort.
 
-rpcwhitelistdefault=0 lässt die vorhandene lokale CLI-Cookie-Authentifizierung weiter funktionieren. Wenn du bereits eine restriktivere Whitelist-Konfiguration verwendest, übernimm diese Zeile nicht ungeprüft; erhalte deine bestehenden Zugriffsrechte. Bestehende rpcbind/rpcallowip-Einträge auf zu breite Freigaben überprüfen. Keine rpcuser/rpcpassword-Klartextwerte für Nodeblick setzen.
+rpcwhitelistdefault=0 lässt die vorhandene lokale CLI-Cookie-Authentifizierung weiter funktionieren. Wenn du bereits eine restriktivere Whitelist-Konfiguration verwendest, übernimm diese Zeile nicht ungeprüft; erhalte deine bestehenden Zugriffsrechte. Bestehende rpcbind/rpcallowip-Einträge auf zu breite Freigaben überprüfen. Die Erstinstallation verwendet standardmäßig den separaten, gehashten rpcauth-Zugang. Bestehende, funktionierende RPC-Konfigurationen (auch rpcuser/rpcpassword) werden beim Update nicht geändert. Bei Klartextpasswörtern insbesondere das Kommentarzeichen # vermeiden und ein langes, eindeutiges Passwort verwenden.
 
 **RPC nur in einem vertrauenswürdigen privaten Netz:** HTTP-Basic-Authentifizierung wird ohne TLS übertragen. Ein lokales Netz ist nicht automatisch sicher; die IP-Beschränkung plus ein separater Account mit wenigen lesenden Methoden reduziert die Angriffsfläche, ist aber keine vollständige Sicherheitsgrenze. Bitcoin Core RPC niemals aus dem Internet erreichbar machen.
 
@@ -65,6 +65,18 @@ IP ersetzen. Die Oberfläche ist absichtlich ohne Login, ausschließlich für ei
 
 Alle 15 Sekunden wird eine feste Anzahl von lesenden RPC-Methoden abgefragt. Schätzungen werden in sat/vB umgerechnet und sind keine Bestätigungsgarantie. Wenn die Node neu synchronisiert oder die Gebührenstatistik noch nicht ausreicht, fehlen einzelne Schätzungen. Der Verlauf wird erst ab Dashboard-Start gesammelt (RAM, ca. eine Stunde) und geht beim Neustart verloren. Bei einer Verbindungsstörung wird der letzte Messwert sichtbar als veraltet markiert. Der Browser erhält keine RPC-Zugangsdaten.
 
+## 4. Bestehendes Dashboard aktualisieren
+
+Neue Version des Archivs in den LXC laden und entpacken, dann im entpackten Ordner als root:
+
+    bash update.sh
+
+Das Skript sichert die bisherigen Anwendungsdateien unter /opt/nodeblick/.backup.* und ersetzt nur dashboard.py und index.html. Es startet ausschließlich Nodeblick neu, nicht Bitcoin Core. /etc/nodeblick.env, die systemd-Unit und bitcoin.conf bleiben unangetastet. Bei einem direkt erkannten Startfehler stellt es die vorherige App wieder her. Nicht erneut install.sh ausführen.
+
+Der BTC/EUR-Kurs wird aus https://api.kraken.com/0/public/Ticker?pair=XBTEUR im LXC alle 60 Sekunden abgefragt (HTTPS, keine Anmeldung, keine Weitergabe von RPC- oder Transaktionsdaten). Der letzte Kurs bleibt bei einem Fehler als veraltet gekennzeichnet; nach einem Neustart wird der Kurs neu geladen. Die Node-Abfragen laufen unabhängig weiter. Ohne Internetzugang oder bei API-Ausfall bleibt die EUR-Anzeige leer bzw. veraltet. Der Börsenkurs ist indikativ, kein garantierter Ausführungskurs. Die Transaktionsgröße für die Beispielkosten ist im Dashboard frei einstellbar (anfangs 140 vB). Die Gebühr wird auf ganze Satoshis aufgerundet.
+
+Optional: Für einen rein lokalen Betrieb PRICE_ENABLED=0 in /etc/nodeblick.env ergänzen und nur nodeblick neu starten. Für HTTPS muss der LXC über gültige CA-Zertifikate (Ubuntu/Debian: ca-certificates) verfügen.
+
 ## Verwaltung und Diagnose
 
 Im LXC:
@@ -73,7 +85,7 @@ Im LXC:
     journalctl -u nodeblick -n 50 --no-pager
     systemctl restart nodeblick
 
-Bei 401: rpcauth-Zeile und User prüfen. Bei 403: rpcallowip, Firewall und rpcwhitelist prüfen. Bei Verbindungsfehler: IP, Route, Firewall, Bitcoin-Core-Dienst prüfen.
+Bei 401: konfigurierten RPC-Benutzernamen und Passwort prüfen. Bei 403: rpcallowip, Firewall und rpcwhitelist prüfen. Bei Verbindungsfehler: IP, Route, Firewall, Bitcoin-Core-Dienst prüfen.
 
 In der Bitcoin-VM:
 
@@ -97,4 +109,5 @@ Auf der Bitcoin-VM die ausschließlich für Nodeblick eingetragenen rpcauth/rpcw
 ## Technische Quellen
 
 - Bitcoin Core RPC-Dokumentation: https://bitcoincore.org/en/doc/32.0.0/rpc/util/estimatesmartfee/
+- Öffentliche Kraken-Kurs-API: https://docs.kraken.com/api-reference/market-data/get-ticker-information
 - Bitcoin Core RPC-Sicherheit: https://github.com/bitcoin/bitcoin/blob/master/doc/JSON-RPC-interface.md
