@@ -4,12 +4,13 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nodeblick — Bitcoin</title>
 <style>
-:root{color-scheme:dark;--bg:#101317;--panel:#181c22;--line:#2b3038;--text:#f4f4f5;--muted:#a0a9b5;--orange:#f7a94d;--green:#78d6a5;--red:#f08787;--radius:18px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums}main{max-width:1120px;padding:32px 32px 24px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:44px}.brand{display:flex;align-items:center;gap:12px}.coin{width:37px;height:37px;display:grid;place-items:center;background:var(--orange);color:#191512;font-size:24px;font-weight:800;border-radius:11px}.brandname{font-weight:750;font-size:20px;letter-spacing:-.7px}.sub{color:var(--muted);font-size:12px;margin-top:3px}.status{border:1px solid var(--line);border-radius:100px;padding:9px 13px;font-size:12px;display:flex;align-items:center;gap:8px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}.dot.online{background:var(--green);box-shadow:0 0 10px #78d6a548}.dot.offline{background:var(--red)}h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.8px;margin:0 0 7px;font-weight:720}h2{font-size:17px;font-weight:700;letter-spacing:-.25px;margin:0}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px;gap:8px}.hint{font-size:12px;color:var(--muted);line-height:1.55}.intro{margin-bottom:26px}.eyebrow{font-size:12px;color:var(--muted);font-weight:650;letter-spacing:.02em}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;min-width:0}.fee{position:relative;overflow:hidden;padding:22px 22px 19px}.fee.primary{border-color:#a7763b;background:linear-gradient(145deg,#2a2420 0%,var(--panel) 70%)}.feeaccent{color:var(--orange);font-size:12px;font-weight:650}.feename{font-size:14px;font-weight:700;margin-bottom:14px}.number{font-size:43px;letter-spacing:-2px;line-height:1.1;font-weight:720}.fee.primary .number{color:var(--orange)}.unit{font-size:13px;font-weight:500;letter-spacing:0;color:var(--muted);margin-left:4px}.foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;border-top:1px solid var(--line);padding-top:12px;font-size:12px;color:var(--muted);gap:10px}.feefoot{margin:11px 1px 28px}.two{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:14px}.mempoolstats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0 25px}.big{font-size:25px;letter-spacing:-.7px;font-weight:680;white-space:nowrap;margin-top:7px}.bar{height:9px;border-radius:10px;background:#303640;overflow:hidden;margin:12px 0 8px}.fill{height:100%;width:0;background:var(--orange);border-radius:10px;transition:width .5s ease}.space{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.kv{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}.kv:last-child{border-bottom:0;padding-bottom:0}.kv strong{color:var(--text);font-weight:600;text-align:right}.detailgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.chartcard{margin-bottom:14px}.charttop{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.segmented{display:flex;border:1px solid var(--line);padding:3px;border-radius:9px;gap:3px}button{font:inherit;font-size:12px;padding:7px 10px;border:0;border-radius:6px;color:var(--muted);background:transparent;cursor:pointer}button[aria-pressed=true]{color:var(--text);background:#333a44}button:focus-visible{outline:2px solid var(--orange)}.chartwrap{height:205px;margin-top:12px;position:relative}.chartwrap svg{width:100%;height:100%;display:block}.empty{height:100%;display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;padding:12px}.empty[hidden]{display:none}.chartwrap svg[hidden]{display:none}.banner{padding:12px 15px;border-radius:12px;background:#332529;border:1px solid #6b4448;color:#ffd2d2;font-size:13px;line-height:1.5;margin:0 0 18px}.banner[hidden]{display:none}footer{margin-top:24px;color:var(--muted);display:flex;justify-content:space-between;font-size:12px;gap:10px;flex-wrap:wrap}
-@media(max-width:780px){main{padding:22px 18px}header{margin-bottom:30px}.grid3{gap:9px}.card{padding:16px}.number{font-size:34px}.two{grid-template-columns:1fr}.big{font-size:22px}.detailgrid{grid-template-columns:1fr}.foot{align-items:flex-start;flex-direction:column;gap:4px}.feefoot{margin-bottom:20px}}@media(max-width:480px){.grid3{grid-template-columns:1fr}.fee{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px}.feename{margin:0}.foot{grid-column:1/-1;margin-top:7px;flex-direction:row}.number{font-size:36px}.status{font-size:11px}.charttop{flex-direction:column}.mempoolstats{gap:8px}.big{font-size:19px}.unit{font-size:11px}}
-.headstats{display:flex;align-items:center;gap:14px}.pricebox{text-align:right;line-height:1.35;min-width:0}.pricebox strong{font-size:17px;font-weight:700;white-space:nowrap;display:block}.pricebox .hint{font-size:11px}.pricebox[data-stale="true"] strong{color:var(--muted)}.calcline{color:var(--muted);font-size:12px;margin-top:8px;line-height:1.4;min-height:17px}.calcline strong{color:var(--text);font-weight:600}.feecontrols{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:13px 1px 24px}.sizecontrol{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}.sizecontrol input{width:85px;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;text-align:right}.sizecontrol input:focus-visible{outline:2px solid var(--orange)}.eurvalue{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.4}.mempoolstats .big{white-space:normal;overflow-wrap:anywhere}
-@media(max-width:620px){header{align-items:flex-start;gap:12px}.headstats{flex-direction:column;align-items:flex-end;gap:6px}.pricebox strong{font-size:15px}.feecontrols{align-items:flex-start;gap:6px}.feecontrols .hint{flex-basis:100%}}
-@media(max-width:480px){.fee .calcline{grid-column:1/-1;margin-top:3px}.fee .foot{margin-top:5px}.mempoolstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+:root{color-scheme:dark;--bg:#101317;--panel:#181c22;--line:#2b3038;--text:#f4f4f5;--muted:#a0a9b5;--orange:#f7a94d;--history:#a6a2ff;--green:#78d6a5;--red:#f08787;--radius:18px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums}main{max-width:1180px;padding:32px 32px 24px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:38px;gap:14px}.brand{display:flex;align-items:center;gap:12px}.coin{width:37px;height:37px;display:grid;place-items:center;flex:none;background:var(--orange);color:#191512;font-size:24px;font-weight:800;border-radius:11px}.brandname{font-weight:750;font-size:20px;letter-spacing:-.7px}.sub{color:var(--muted);font-size:12px;margin-top:3px}.headstats{display:flex;align-items:center;gap:18px}.pricebox{text-align:right;line-height:1.35}.pricebox strong{font-size:17px;font-weight:700;white-space:nowrap;display:block}.pricebox .hint{font-size:11px}.pricebox[data-stale="true"] strong{color:var(--muted)}.status{border:1px solid var(--line);border-radius:100px;padding:9px 13px;font-size:12px;display:flex;align-items:center;gap:8px;color:var(--muted);white-space:nowrap}.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}.dot.online{background:var(--green);box-shadow:0 0 10px #78d6a548}.dot.offline{background:var(--red)}
+h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.8px;margin:0 0 7px;font-weight:720}h2{font-size:17px;font-weight:700;letter-spacing:-.25px;margin:0}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px;gap:8px}.hint{font-size:12px;color:var(--muted);line-height:1.55}.intro{margin-bottom:24px}.eyebrow{font-size:12px;color:var(--muted);font-weight:650}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;min-width:0}.fee{position:relative;overflow:hidden;padding:22px 22px 19px}.fee.primary{border-color:#a7763b;background:linear-gradient(145deg,#2a2420 0%,var(--panel) 70%)}.feename{font-size:14px;font-weight:700;margin-bottom:14px}.number{font-size:43px;letter-spacing:-2px;line-height:1.1;font-weight:720}.fee.primary .number{color:var(--orange)}.unit{font-size:13px;font-weight:500;letter-spacing:0;color:var(--muted);margin-left:4px}.foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;border-top:1px solid var(--line);padding-top:12px;font-size:12px;color:var(--muted);gap:10px}.calcline{color:var(--text);font-size:13px;margin-top:8px;line-height:1.4;min-height:17px}.feecontrols{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin:13px 1px 24px}.feecontrols strong{color:var(--text)}.eurvalue{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.4}
+.two{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:14px}.mempoolstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 14px;margin:18px 0 24px}.big{font-size:25px;letter-spacing:-.7px;font-weight:680;overflow-wrap:anywhere;margin-top:7px}.bar{height:9px;border-radius:10px;background:#303640;overflow:hidden;margin:12px 0 8px}.fill{height:100%;width:0;background:var(--orange);border-radius:10px;transition:width .5s ease}.space{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.kv{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}.kv:last-child{border-bottom:0;padding-bottom:0}.kv strong{color:var(--text);font-weight:600;text-align:right}.detailgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}.chartcard,.histcard,.peercard{margin-bottom:14px}.charttop{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.chartcontrols{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.select{font:inherit;font-size:12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;color:var(--text);background:#222830;max-width:100%}.select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--orange)}.segmented{display:flex;flex-wrap:wrap;border:1px solid var(--line);padding:3px;border-radius:9px;gap:3px}button{font:inherit;font-size:12px;padding:7px 10px;border:0;border-radius:6px;color:var(--muted);background:transparent;cursor:pointer}button[aria-pressed=true]{color:var(--text);background:#333a44}.chartwrap{height:245px;margin-top:14px;position:relative}.chartwrap svg{width:100%;height:100%;display:block;touch-action:pan-y}.empty{height:100%;display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;padding:12px}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center;margin-top:9px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.livekey{background:var(--orange)}.pastkey{background:var(--history)}.chartreadout{min-height:20px;margin-top:4px;color:var(--muted);font-size:12px}.chartbottom{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}.chartvalue{font-size:20px;font-weight:700;letter-spacing:-.8px}.histrows{display:grid;gap:10px}.histrow{display:grid;grid-template-columns:100px minmax(0,1fr) 91px 68px;gap:10px;align-items:center;font-size:12px}.histrow>span:nth-last-child(-n+2){text-align:right;color:var(--muted)}.histtrack{background:#2b3038;border-radius:5px;height:17px;overflow:hidden}.histfill{height:100%;border-radius:5px;background:var(--orange)}.histhead{color:var(--muted);font-size:11px}.histhead span:first-child{grid-column:span 2}.peerstatgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}.tablewrap{overflow-x:auto;margin-top:14px;max-width:100%}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px;text-align:left}th,td{padding:10px 12px;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--muted)}td{color:var(--text)}td:last-child,th:last-child{text-align:right}details{margin-top:12px}summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text);padding:8px 0}.versionlist{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.versionpill{border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:11px;padding:5px 8px;max-width:100%;overflow-wrap:anywhere}.versionpill strong{color:var(--text);margin-left:6px}.banner{padding:12px 15px;border-radius:12px;background:#332529;border:1px solid #6b4448;color:#ffd2d2;font-size:13px;line-height:1.5;margin:0 0 18px}[hidden]{display:none!important}footer{margin-top:20px;color:var(--muted);display:flex;justify-content:space-between;font-size:12px;gap:10px;flex-wrap:wrap}.muted{color:var(--muted)}
+@media(max-width:850px){main{padding:22px 18px}header{margin-bottom:30px}.grid3{gap:9px}.card{padding:16px}.number{font-size:34px}.two{grid-template-columns:1fr}.big{font-size:22px}.foot{align-items:flex-start;flex-direction:column;gap:4px}.charttop{flex-direction:column}.chartcontrols{width:100%}}
+@media(max-width:620px){header{align-items:flex-start}.headstats{flex-direction:column;align-items:flex-end;gap:6px}.pricebox strong{font-size:15px}.feecontrols .hint{flex-basis:100%}.detailgrid{grid-template-columns:1fr}.histrow{grid-template-columns:77px minmax(0,1fr) 65px 47px;gap:6px;font-size:11px}.histhead{font-size:10px}.chartcontrols select{width:100%}}
+@media(max-width:480px){.grid3{grid-template-columns:1fr}.fee{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px}.feename{margin:0}.foot{grid-column:1/-1;margin-top:6px;flex-direction:row}.number{font-size:36px}.unit{font-size:11px}.status{font-size:11px;padding:7px 8px}.fee .calcline{grid-column:1/-1;margin-top:3px}.mempoolstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px}.big{font-size:20px}.peerstatgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.segmented button{padding:7px 9px}.chartwrap{height:222px}.chartvalue{font-size:18px}}
 </style>
 </head>
 <body><main>
@@ -21,86 +22,233 @@
 <div class="card fee"><div class="feename">Normal</div><div class="number"><span id="fee6">—</span><span class="unit">sat/vB</span></div><div class="foot"><span>≈ 1 Stunde</span><span id="target6">6 Blöcke</span></div><div id="cost6" class="calcline">—</div></div>
 <div class="card fee"><div class="feename">Geduldig</div><div class="number"><span id="fee12">—</span><span class="unit">sat/vB</span></div><div class="foot"><span>≈ 2 Stunden</span><span id="target12">12 Blöcke</span></div><div id="cost12" class="calcline">—</div></div>
 </section>
-<div class="feecontrols"><div class="sizecontrol"><label for="txsize">Beispiel-Transaktionsgröße</label><input id="txsize" type="number" inputmode="numeric" min="1" max="100000" step="1" value="140"><span>vB</span></div><div class="hint" id="feeNote">Bitcoin-Core-Schätzungen · Aktualisierung alle 15 Sekunden</div></div>
+<div class="feecontrols"><div class="hint" id="avgSource">Gesamtkosten: warte auf Transaktionsdaten</div><div class="hint" id="feeNote">Bitcoin-Core-Schätzungen · Aktualisierung alle 15 Sekunden</div></div>
 <section class="two">
-<div class="card"><div class="sectionhead"><h2>Mempool</h2><span class="hint">Nur diese Node</span></div><div class="mempoolstats"><div><div class="eyebrow">Transaktionen</div><div id="tx" class="big">—</div></div><div><div class="eyebrow">Virtuelle Größe</div><div id="vsize" class="big">—</div></div><div><div class="eyebrow">Gebühren gesamt</div><div id="totalfees" class="big">—</div><div id="totaleur" class="eurvalue">—</div></div></div><div class="space"><span>RAM-Auslastung Mempool</span><strong id="percent">—</strong></div><div class="bar" role="progressbar" id="meter" aria-label="Mempool-Speicherauslastung" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill" class="fill"></div></div><div id="memory" class="hint">—</div></div>
-<div class="card"><div class="sectionhead"><h2>Aktuelle Mindestgebühren</h2></div><div class="kv"><span>Mempool-Minimum</span><strong id="minimum">—</strong></div><div class="kv"><span>Relay-Minimum</span><strong id="relay">—</strong></div><p class="hint">Das lokale Minimum kann bei einem vollen Mempool steigen. Es ist keine Bestätigungsempfehlung.</p></div>
+<div class="card"><div class="sectionhead"><h2>Mempool</h2><span class="hint">Nur diese Node</span></div>
+<div class="mempoolstats"><div><div class="eyebrow">Transaktionen</div><div id="tx" class="big">—</div></div><div><div class="eyebrow">Virtuelle Größe</div><div id="vsize" class="big">—</div></div><div><div class="eyebrow">Blockäquivalente</div><div id="blocksWaiting" class="big">—</div></div><div><div class="eyebrow">Gebühren gesamt</div><div id="totalfees" class="big">—</div><div id="totaleur" class="eurvalue">—</div></div><div><div class="eyebrow">Ø Gebührenrate</div><div id="averageFee" class="big">—</div></div><div><div class="eyebrow">Ø Transaktionsgröße</div><div id="avgSize" class="big">—</div><div id="avgDetail" class="hint">—</div></div></div>
+<div class="space"><span>RAM-Auslastung Mempool</span><strong id="percent">—</strong></div><div class="bar" role="progressbar" id="meter" aria-label="Mempool-Speicherauslastung" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill" class="fill"></div></div><div id="memory" class="hint">—</div>
+</div>
+<div class="card"><div class="sectionhead"><h2>Aktuelle Mindestgebühren</h2></div><div class="kv"><span>Mempool-Minimum</span><strong id="minimum">—</strong></div><div class="kv"><span>Relay-Minimum</span><strong id="relay">—</strong></div><div class="kv"><span>Incremental Relay</span><strong id="incremental">—</strong></div><p class="hint">Das lokale Minimum kann bei einem vollen Mempool steigen. Es ist keine Bestätigungsempfehlung. Blockäquivalente sind ungefähre 1 MvB-Blöcke.</p></div>
 </section>
-<section class="card chartcard"><div class="charttop"><div><h2>Mempool-Verlauf</h2><div class="hint">Messwerte der letzten Stunde seit Dashboard-Start</div></div><div class="segmented" aria-label="Diagrammmetrik"><button type="button" aria-pressed="true" data-metric="transactions">Transaktionen</button><button type="button" aria-pressed="false" data-metric="minimum">Min. Fee</button></div></div><div class="chartwrap"><div class="empty" id="empty">Der Verlauf wird aus echten Messwerten aufgebaut.</div><svg id="chart" role="img" aria-label="Zeitverlauf des Mempools" viewBox="0 0 1000 200" preserveAspectRatio="none" hidden></svg></div></section>
-<section class="detailgrid"><div class="card"><h2>Blockchain</h2><div class="kv"><span>Blockhöhe</span><strong id="height">—</strong></div><div class="kv"><span>Synchronisierung</span><strong id="sync">—</strong></div><div class="kv"><span>Speichermodus</span><strong id="prune">—</strong></div><div class="kv"><span>Block- und Undo-Dateien</span><strong id="disk">—</strong></div></div><div class="card"><h2>Netzwerk</h2><div class="kv"><span>Peers</span><strong id="peers">—</strong></div><div class="kv"><span>Eingehend / ausgehend</span><strong id="directions">—</strong></div><div class="kv"><span>Gesendet seit Node-Start</span><strong id="sent">—</strong></div><div class="kv"><span>Empfangen seit Node-Start</span><strong id="received">—</strong></div></div></section>
+<section class="card histcard"><div class="sectionhead"><div><h2>Gebührenverteilung</h2><div class="hint">Einzeltransaktionen nach Basisgebühr, nicht nach Mining-Paketpriorität.</div></div><span class="hint" id="histStatus">Warte auf Detaildaten</span></div>
+<div id="histEmpty" class="hint">Warte auf Detaildaten …</div>
+<div id="histBody" hidden><div class="histrow histhead"><span>sat/vB</span><span>MvB</span><span>TX</span></div><div class="histrows" id="histRows"></div></div>
+</section>
+<section class="card chartcard">
+<div class="charttop"><div><h2>Verlauf</h2><div class="hint">Historische Messwerte aus SQLite und der aktuelle Verlauf</div></div>
+<div class="chartcontrols"><select id="metric" class="select" aria-label="Statistik">
+<optgroup label="Mempool"><option value="transactions">Transaktionen</option><option value="vbytes">Virtuelle Größe (MvB)</option><option value="blocks_waiting">Blockäquivalente</option><option value="memory_mb">RAM-Nutzung (MB)</option><option value="mempool_pct">RAM-Auslastung (%)</option><option value="avg_tx_vb">Ø Transaktionsgröße (vB)</option></optgroup>
+<optgroup label="Gebühren"><option value="fee2">Schnell (sat/vB)</option><option value="fee6">Normal (sat/vB)</option><option value="fee12">Geduldig (sat/vB)</option><option value="average_fee">Ø Gebührenrate (sat/vB)</option><option value="min_fee">Mempool-Minimum (sat/vB)</option><option value="relay_fee">Relay-Minimum (sat/vB)</option><option value="incremental_fee">Incremental Relay (sat/vB)</option><option value="fees_btc">Gebühren gesamt (BTC)</option></optgroup>
+<optgroup label="Gebührenverteilung (MvB)"><option value="fee_bin0">&lt; 0,1 sat/vB</option><option value="fee_bin1">0,1–&lt; 0,5 sat/vB</option><option value="fee_bin2">0,5–&lt; 1 sat/vB</option><option value="fee_bin3">1–&lt; 2 sat/vB</option><option value="fee_bin4">2–&lt; 5 sat/vB</option><option value="fee_bin5">5–&lt; 10 sat/vB</option><option value="fee_bin6">≥ 10 sat/vB</option></optgroup>
+<optgroup label="Netzwerk"><option value="down_mbps">Download (Mbit/s)</option><option value="up_mbps">Upload (Mbit/s)</option><option value="peers">Peers gesamt</option><option value="inbound">Peers eingehend</option><option value="outbound">Peers ausgehend</option><option value="ping_ms">Median-Latenz (ms)</option><option value="peer_age_min">Ø Verbindungsdauer (min)</option><option value="sent_gb">Gesendet (GB)</option><option value="received_gb">Empfangen (GB)</option><option value="version_count">Anzahl Softwareversionen</option></optgroup>
+<optgroup label="Blockchain &amp; Kurs"><option value="height">Blockhöhe</option><option value="prune_height">Ältester Block</option><option value="verification_pct">Synchronisierung (%)</option><option value="difficulty">Mining-Schwierigkeit</option><option value="block_age_min">Alter des letzten Blocks (min)</option><option value="prune_gb">Blockdateien (GB)</option><option value="prune_target_gb">Pruning-Ziel (GB)</option><option value="prune_utilization">Pruning-Auslastung (%)</option><option value="btc_eur">BTC/EUR</option></optgroup>
+</select><div class="segmented" aria-label="Zeitraum"><button data-range="1h" aria-pressed="true" type="button">1h</button><button data-range="24h" aria-pressed="false" type="button">24h</button><button data-range="7d" aria-pressed="false" type="button">7T</button><button data-range="30d" aria-pressed="false" type="button">30T</button><button data-range="1y" aria-pressed="false" type="button">1J</button></div></div></div>
+<div class="legend"><span><i class="pastkey"></i>Historisch (SQLite)</span><span><i class="livekey"></i>Live (letzte Stunde)</span></div>
+<div class="chartwrap" id="chartwrap"><div class="empty" id="empty">Der Verlauf wird aus echten Messwerten aufgebaut.</div><svg id="chart" role="img" aria-label="Zeitverlauf der ausgewählten Statistik" hidden></svg></div>
+<div class="chartbottom"><div id="chartreadout" class="chartreadout"></div><div id="chartnote" class="hint"></div></div>
+<div class="hint" id="dbstatus">SQLite-Historie wird geladen …</div>
+</section>
+<section class="detailgrid">
+<div class="card"><h2>Blockchain</h2><div class="kv"><span>Blockhöhe</span><strong id="height">—</strong></div><div class="kv"><span>Letzter Block (Headerzeit)</span><strong id="blockTime">—</strong></div><div class="kv"><span>Mining-Schwierigkeit</span><strong id="difficulty">—</strong></div><div class="kv"><span>Synchronisierung</span><strong id="sync">—</strong></div><div class="kv"><span>Speichermodus</span><strong id="prune">—</strong></div><div class="kv"><span>Block- und Undo-Dateien</span><strong id="disk">—</strong></div><div class="kv"><span>Pruning-Ziel</span><strong id="pruneTarget">—</strong></div><div id="pruneMeter" hidden><div class="space" style="margin-top:14px"><span>Pruning-Auslastung</span><strong id="prunePercent">—</strong></div><div class="bar"><div class="fill" id="prunefill"></div></div></div><div class="kv"><span>Ältester verfügbarer Block</span><strong id="pruneHeight">—</strong></div></div>
+<div class="card"><div class="sectionhead"><h2>Netzwerk</h2><span class="hint">Aktuelle Rate · Node-Traffic</span></div><div class="peerstatgrid"><div><div class="eyebrow">Download</div><div class="big" id="down">—</div></div><div><div class="eyebrow">Upload</div><div class="big" id="up">—</div></div></div><div class="kv"><span>Peers</span><strong id="peers">—</strong></div><div class="kv"><span>Eingehend / ausgehend</span><strong id="directions">—</strong></div><div class="kv"><span>Gesendet seit Node-Start</span><strong id="sent">—</strong></div><div class="kv"><span>Empfangen seit Node-Start</span><strong id="received">—</strong></div><p class="hint">Raten aus den Differenzen der kumulierten Bitcoin-Core-Zähler, nicht der gesamten VM.</p></div>
+</section>
+<section class="card peercard"><div class="sectionhead"><div><h2>Peer-Statistiken</h2><div class="hint">Aktuell verbundene Nodes</div></div><span class="hint" id="peerStatus">Warte auf Detaildaten</span></div>
+<div id="peerEmpty" class="hint">Warte auf Detaildaten …</div>
+<div id="peerBody" hidden><div class="peerstatgrid"><div><div class="eyebrow">Median-Latenz</div><div class="big" id="peerPing">—</div></div><div><div class="eyebrow">Ø Verbindungsdauer</div><div class="big" id="peerAge">—</div></div><div><div class="eyebrow">Softwareversionen</div><div class="big" id="peerVersions">—</div></div></div><div id="versionList" class="versionlist"></div>
+<details><summary id="peerDetails">Peer-Details</summary><div class="tablewrap"><table><thead><tr><th>Peer</th><th>Richtung</th><th>Software</th><th>Netz / Transport</th><th>Latenz</th><th>Verbunden</th><th>Empfangen</th><th>Gesendet</th></tr></thead><tbody id="peerRows"></tbody></table></div></details></div>
+</section>
 <footer><span id="version">Nodeblick · nur lesender Zugriff</span><span id="updated">Noch keine Daten</span></footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const fmt=(v,d=0)=>v==null||!Number.isFinite(Number(v))?"—":Number(v).toLocaleString("de-DE",{maximumFractionDigits:d});
-const unit=(v,s,d=0)=>v==null?"—":fmt(v,d)+" "+s;
+const valid=v=>v!=null&&Number.isFinite(Number(v));
+const fmt=(v,d=0)=>!valid(v)?"—":Number(v).toLocaleString("de-DE",{maximumFractionDigits:d});
+const unit=(v,s,d=0)=>!valid(v)?"—":fmt(v,d)+" "+s;
 const eurFormat=new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"});
-const satsPerBTC=100000000;
-const eur=v=>v==null||!Number.isFinite(v)?"—":v>0&&v<.01?"< 0,01 €":eurFormat.format(v);
-let history=[],metric="transactions",lastSnapshot=null,market=null;
+const eur=v=>!valid(v)?"—":v>0&&v<.01?"< 0,01 €":eurFormat.format(v);
+const ratio=(a,b,k=1)=>valid(a)&&valid(b)&&b>0?a/b*k:null;
+const toTime=t=>new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+const duration=m=>!valid(m)?"—":m<60?fmt(m,1)+" min":m<1440?fmt(m/60,1)+" h":fmt(m/1440,1)+" d";
+const dataSize=b=>!valid(b)?"—":b>=1e9?unit(b/1e9,"GB",2):b>=1e6?unit(b/1e6,"MB",1):unit(b/1e3,"kB",1);
+const compact=v=>new Intl.NumberFormat("de-DE",{notation:"compact",maximumFractionDigits:2}).format(v);
+const secondsByRange={"1h":3600,"24h":86400,"7d":604800,"30d":2592000,"1y":31536000};
+let history=[],past=null,metric="transactions",period="1h",lastSnapshot=null,market=null,extras={},chartPoints=[],requestID=0,lastHistoryLoad=0;
 function renderMarket(value){
  market=value||null;
  const box=$("pricebox"),enabled=market?.enabled!==false,price=market?.eur;
- box.hidden=!enabled;
- box.dataset.stale=String(!market||!!market.stale);
+ box.hidden=!enabled;box.dataset.stale=String(!market||!!market.stale);
  $("btcprice").textContent=price>0?eur(price):"—";
- $("priceinfo").textContent=price>0?"BTC/EUR · Kraken"+(market.stale?" · veraltet":"")+" · "+new Date(market.updated).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):"BTC/EUR · Kurs nicht verfügbar";
+ $("priceinfo").textContent=price>0?"BTC/EUR · Kraken"+(market.stale?" · veraltet":"")+" · "+toTime(market.updated):"BTC/EUR · Kurs nicht verfügbar";
  renderCosts();
 }
 function renderCosts(){
- const size=Number($("txsize").value);
- const validSize=Number.isInteger(size)&&size>=1&&size<=100000;
- const rate=market?.eur>0?market.eur:null;
- const stale=market?.stale?" (veraltet)":"";
+ const h=extras.histogram, detail=!h?.stale?h?.data:null, pool=lastSnapshot?.mempool;
+ const recent=detail?.recent_avg_vb>0?detail.recent_avg_vb:null;
+ const vsize=recent??ratio(pool?.virtual_bytes,pool?.transactions);
+ const size=vsize>0?Math.max(1,Math.round(vsize)):null;
+ const label=recent!=null?"letzte "+fmt(detail.recent_count)+" noch unbestätigte TX":"gesamter lokaler Mempool";
+ $("avgSource").textContent=size==null?"Gesamtkosten: keine Transaktionsgröße verfügbar":"Gesamtkosten für Ø "+fmt(size)+" vB · "+label;
+ $("avgSize").textContent=unit(size,"vB");$("avgDetail").textContent=size==null?"—":label;
+ const rate=market?.eur>0?market.eur:null,stale=market?.stale?" (Kurs veraltet)":"";
  const fees=lastSnapshot?.fees||[];
  for(const target of [2,6,12]){
    const f=fees.find(x=>x.target===target);
-   const sat=validSize&&f?.rate!=null&&Number.isFinite(f.rate)&&f.rate>=0?Math.ceil(size*f.rate-1e-9):null;
-   $("cost"+target).textContent=sat==null?"—":fmt(sat)+" sat"+(rate!=null?" · ≈ "+eur(sat/satsPerBTC*rate)+stale:"");
+   const sat=size!=null&&f?.rate!=null&&Number.isFinite(f.rate)&&f.rate>=0?Math.ceil(size*f.rate-1e-9):null;
+   $("cost"+target).textContent=sat==null?"—":"≈ "+fmt(sat)+" sat"+(rate!=null?" · "+eur(sat/1e8*rate)+stale:"");
  }
- const btc=lastSnapshot?.mempool?.total_fees_btc;
+ const btc=pool?.total_fees_btc;
  $("totaleur").textContent=rate!=null&&btc!=null?"≈ "+eur(btc*rate)+stale:"—";
 }
-$("txsize").addEventListener("input",renderCosts);
+function extraNote(section,fallback){
+ if(!section?.data)return section?.error||fallback;
+ return (section.stale?"Veraltet · ":"Stand ")+toTime(section.updated)+(section.error?" · "+section.error:"");
+}
+function renderHistogram(section){
+ const bins=section?.data?.bins;
+ $("histStatus").textContent=extraNote(section,"Alle 3 Minuten");
+ $("histEmpty").hidden=!!bins;$("histBody").hidden=!bins;
+ if(!bins){$("histEmpty").textContent=section?.error||"Warte auf Detaildaten …";return;}
+ const total=bins.reduce((sum,b)=>sum+b.vbytes,0);
+ const rows=$("histRows");rows.replaceChildren();
+ for(const [index,b] of bins.map((b,i)=>[i,b]).reverse()){
+   const row=document.createElement("div");row.className="histrow";
+   const label=document.createElement("span");label.textContent=b.label;
+   const track=document.createElement("div");track.className="histtrack";
+   const fill=document.createElement("div");fill.className="histfill";
+   fill.style.width=(total?b.vbytes/total*100:0)+"%";fill.style.background=["#a2aab9","#b3a1de","#d59c6a","#f7a94d","#eeca72","#a4c978","#78d6a5"][index];
+   track.title=fmt(total?b.vbytes/total*100:0,1)+" % der virtuellen Größe";track.append(fill);
+   const volume=document.createElement("span");volume.textContent=unit(b.vbytes/1e6,"MvB",3);
+   const count=document.createElement("span");count.textContent=fmt(b.transactions);
+   row.append(label,track,volume,count);rows.append(row);
+ }
+}
+function renderPeers(section){
+ const detail=section?.data;
+ $("peerStatus").textContent=extraNote(section,"Alle 60 Sekunden");
+ $("peerEmpty").hidden=!!detail;$("peerBody").hidden=!detail;
+ if(!detail){$("peerEmpty").textContent=section?.error||"Warte auf Detaildaten …";return;}
+ $("peerPing").textContent=unit(detail.median_ping_ms,"ms",1);$("peerAge").textContent=duration(detail.average_age_min);
+ $("peerVersions").textContent=fmt(detail.versions.length);$("peerDetails").textContent="Peer-Details ("+fmt(detail.peers.length)+")";
+ const versionList=$("versionList");versionList.replaceChildren();
+ for(const [version,count] of detail.versions){
+   const pill=document.createElement("span");pill.className="versionpill";pill.textContent=version;
+   const strong=document.createElement("strong");strong.textContent=fmt(count);pill.append(strong);versionList.append(pill);
+ }
+ const rows=$("peerRows");rows.replaceChildren();
+ for(const peer of [...detail.peers].sort((a,b)=>Number(b.inbound)-Number(a.inbound)||(a.id??0)-(b.id??0))){
+   const tr=document.createElement("tr");
+   const values=[fmt(peer.id),peer.inbound?"Eingehend":"Ausgehend",peer.version,peer.network+" / "+peer.transport,unit(peer.ping_ms,"ms",1),duration(peer.age_min),dataSize(peer.received),dataSize(peer.sent)];
+   for(const v of values){const td=document.createElement("td");td.textContent=v;tr.append(td);}
+   rows.append(tr);
+ }
+}
+const metricValue=v=>metric==="vbytes"?v/1e6:v;
+function valText(v){
+ if(!valid(v))return "—";
+ if(metric==="difficulty")return compact(v);
+ if(metric==="btc_eur")return eur(v);
+ const decimals=metric==="fees_btc"?6:metric.startsWith("fee")||["min_fee","relay_fee","incremental_fee","average_fee"].includes(metric)?3:2;
+ return fmt(v,decimals);
+}
+function tickTime(t){
+ const d=new Date(t*1000);
+ return period==="1h"||period==="24h"?d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
+}
 function chart(){
-  const p=history.filter(x=>x[metric]!=null&&Number.isFinite(Number(x[metric])));
-  const svg=$("chart"),empty=$("empty");
-  svg.toggleAttribute("hidden",p.length<2);empty.hidden=p.length>=2;if(p.length<2)return;
-  const w=1000,h=200,l=65,r=20,t=12,b=25;
-  const vals=p.map(x=>+x[metric]), max=Math.max(...vals),min=Math.min(...vals);
-  const low=Math.max(0,min-(max-min)*.2),high=max===min?max+Math.max(1,max*.1):max+(max-min)*.2;
-  const times=p.map(x=>Date.parse(x.time)),start=times[0],end=times[times.length-1];
-  const px=i=>l+(times[i]-start)/Math.max(1,end-start)*(w-l-r);
-  const py=v=>t+(high-v)/(high-low)*(h-t-b);
-  const d=vals.map((v,i)=>(i?"L":"M")+px(i).toFixed(2)+" "+py(v).toFixed(2)).join(" ");
-  let grid="";for(let i=0;i<4;i++){const y=t+i*(h-t-b)/3;grid+='<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" stroke="#2b3038"/><text x="0" y="'+(y+4)+'" fill="#a0a9b5" font-size="12">'+fmt(high-(high-low)*i/3,metric==="minimum"?2:0)+'</text>';}
-  const tm=x=>new Date(x).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
-  svg.innerHTML=grid+'<defs><linearGradient id="grad" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#f7a94d" stop-opacity=".24"/><stop offset="1" stop-color="#f7a94d" stop-opacity=".015"/></linearGradient></defs><path d="'+d+' L'+px(vals.length-1)+' '+(h-b)+' L'+l+' '+(h-b)+' Z" fill="url(#grad)"/><path d="'+d+'" stroke="#f7a94d" vector-effect="non-scaling-stroke" stroke-width="2.4" fill="none" stroke-linejoin="round"/><text x="'+l+'" y="196" fill="#a0a9b5" font-size="12">'+tm(start)+'</text><text x="'+(w-r)+'" y="196" text-anchor="end" fill="#a0a9b5" font-size="12">'+tm(end)+'</text>';
+ const end=Math.floor(Date.now()/1000),start=end-secondsByRange[period];
+ const live=history.map(x=>({ts:x.ts??Date.parse(x.time)/1000,value:x[metric],live:true})).filter(x=>valid(x.ts)&&valid(x.value)&&x.ts>=start&&x.ts<=end&&x.ts>=end-3600).map(x=>({...x,value:metricValue(x.value)}));
+ const boundary=live[0]?.ts??end;
+ const historic=(past?.points||[]).filter(x=>valid(x.value)&&x.ts>=start&&x.ts<boundary&&x.ts<=end).map(x=>({...x,value:metricValue(x.value),live:false}));
+ const all=[...historic,...live].sort((a,b)=>a.ts-b.ts);chartPoints=all;
+ const svg=$("chart"),empty=$("empty");svg.hidden=all.length===0;empty.hidden=all.length>0;
+ $("chartnote").textContent=past?.error||((past?.resolution||0)>60?"Historie: Ø je "+duration(past.resolution/60):"Historie: 1-Minuten-Messwerte");
+ if(!all.length){$("chartreadout").textContent="Noch keine Messwerte";return;}
+ const w=Math.max(280,$("chartwrap").clientWidth||980),h=$("chartwrap").clientHeight||245,l=w<400?52:68,r=12,t=13,b=27;
+ svg.setAttribute("viewBox","0 0 "+w+" "+h);
+ const values=all.map(p=>p.value),max=Math.max(...values),min=Math.min(...values),range=max-min;
+ const spread=range>0?range*.12:Math.max(Math.abs(max)*.06,["min_fee","relay_fee","incremental_fee","average_fee","fee2","fee6","fee12","fees_btc"].includes(metric)?0.0001:0.1);
+ const low=Math.max(0,min-spread),high=max+spread>low?max+spread:low+1;
+ const px=ts=>l+(ts-start)/(end-start)*(w-l-r),py=v=>t+(high-v)/(high-low)*(h-t-b);
+ let markup="";
+ for(let i=0;i<5;i++){const y=t+i*(h-t-b)/4,v=high-(high-low)*i/4;markup+='<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" stroke="#2b3038"/><text x="'+(l-7)+'" y="'+(y+4)+'" text-anchor="end" fill="#a0a9b5" font-size="11">'+(Math.abs(v)>=10000?compact(v):valText(v).replace(" €",""))+'</text>';}
+ for(let i=0;i<=(w<420?2:4);i++){const n=w<420?2:4,ts=start+i*(end-start)/n,x=px(ts);markup+='<text x="'+x+'" y="'+(h-5)+'" text-anchor="'+(i===0?"start":i===n?"end":"middle")+'" fill="#a0a9b5" font-size="11">'+tickTime(ts)+'</text>';}
+ function series(points,color,gap){
+   if(!points.length)return;
+   let path="",previous=null;
+   for(const p of points){const x=px(p.ts),y=py(p.value),separate=!previous||p.ts-previous.ts>gap;path+=(separate?"M":"L")+x.toFixed(2)+" "+y.toFixed(2)+" ";
+     if(separate||points.length<20)markup+='<circle cx="'+x+'" cy="'+y+'" r="2.3" fill="'+color+'"/>';
+     previous=p;
+   }
+   markup+='<path d="'+path+'" stroke="'+color+'" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+ }
+ series(historic,"#a6a2ff",Math.max(180,(past?.resolution||60)*2.5));
+ series(live,"#f7a94d",90);
+ if(historic.length&&live.length&&live[0].ts-historic.at(-1).ts<=Math.max(90,(past?.resolution||60)*1.5)){
+   const a=historic.at(-1),q=live[0];markup+='<path d="M'+px(a.ts)+' '+py(a.value)+' L'+px(q.ts)+' '+py(q.value)+'" stroke="#a6a2ff" stroke-width="1.5" stroke-dasharray="3 4" opacity=".8" fill="none"/>';
+ }
+ svg.innerHTML=markup;
+ svg._plot={start,end,l,r,w};
+ const point=all.at(-1);showPoint(point);
 }
-document.querySelectorAll("[data-metric]").forEach(b=>b.onclick=()=>{metric=b.dataset.metric;document.querySelectorAll("[data-metric]").forEach(x=>x.setAttribute("aria-pressed",x===b));chart()});
+function showPoint(point){
+ if(!point)return;
+ $("chartreadout").textContent=(point.live?"Live":"Historisch")+" · "+new Date(point.ts*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" · "+valText(point.value);
+}
+$("chart").addEventListener("pointermove",e=>{
+ const plot=$("chart")._plot;if(!plot||!chartPoints.length)return;
+ const box=$("chart").getBoundingClientRect(),x=(e.clientX-box.left)*plot.w/box.width;
+ const ts=plot.start+(x-plot.l)/(plot.w-plot.l-plot.r)*(plot.end-plot.start);
+ let nearest=chartPoints[0];for(const p of chartPoints)if(Math.abs(p.ts-ts)<Math.abs(nearest.ts-ts))nearest=p;showPoint(nearest);
+});
+$("chart").addEventListener("pointerleave",()=>showPoint(chartPoints.at(-1)));
+async function loadHistory(){
+ const id=++requestID;lastHistoryLoad=Date.now();
+ try{
+   const r=await fetch("/api/history?range="+encodeURIComponent(period)+"&metric="+encodeURIComponent(metric),{cache:"no-store"});
+   if(!r.ok)throw Error();const v=await r.json();if(id!==requestID)return;
+   past=v;chart();
+ }catch(e){if(id!==requestID)return;past={points:[],error:"Historie momentan nicht erreichbar."};chart();}
+}
+$("metric").addEventListener("change",()=>{metric=$("metric").value;past=null;chart();loadHistory()});
+document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{period=b.dataset.range;document.querySelectorAll("[data-range]").forEach(x=>x.setAttribute("aria-pressed",x===b));past=null;chart();loadHistory()});
+window.addEventListener("resize",chart);
 function render(data){
- const s=data.snapshot; $("dot").className="dot "+(data.connected?"online":"offline");$("status").textContent=data.connected?(s?.chain.syncing?"Synchronisierung …":"Node online"):"Node nicht erreichbar";
+ const s=data.snapshot;extras=data.extra||{};
+ $("dot").className="dot "+(data.connected?"online":"offline");$("status").textContent=data.connected?(s?.chain.syncing?"Synchronisierung …":"Node online"):"Node nicht erreichbar";
  const banner=$("banner");banner.hidden=data.connected;banner.textContent=data.connected?"":(data.error||"Verbindung nicht verfügbar.")+(s?" Letzter Messwert wird angezeigt.":"");
- lastSnapshot=s;renderMarket(data.market);
- if(!s)return;
- s.fees.forEach(x=>{$("fee"+x.target).textContent=fmt(x.rate,4);$("target"+x.target).textContent=x.actual_target&&x.actual_target!==x.target?"Schätzung: "+x.actual_target+" Blöcke":x.target+" Blöcke";});
- const noFees=s.fees.some(f=>f.rate==null);
- $("feeNote").textContent=noFees?"Für einzelne Ziele liegen noch nicht genügend Beobachtungen vor.":"Bitcoin-Core-Schätzungen · Aktualisierung alle 15 Sekunden";
- const p=s.mempool,n=s.network,c=s.chain;
- $("tx").textContent=fmt(p.transactions);$("vsize").textContent=unit(p.virtual_bytes==null?null:p.virtual_bytes/1e6,"MvB",2);
- $("totalfees").textContent=unit(p.total_fees_btc,"BTC",5);
- const pct=p.capacity>0&&p.memory!=null?Math.min(100,p.memory/p.capacity*100):null;
- $("percent").textContent=unit(pct,"%",1);$("fill").style.width=(pct||0)+"%";$("meter").setAttribute("aria-valuenow",pct||0);
- $("memory").textContent=unit(p.memory==null?null:p.memory/1e6,"MB",1)+" von "+unit(p.capacity==null?null:p.capacity/1e6,"MB",1);
- $("minimum").textContent=unit(p.minimum,"sat/vB",3);$("relay").textContent=unit(p.relay,"sat/vB",3);
- $("height").textContent=fmt(c.height);$("sync").textContent=c.syncing?unit(c.progress==null?null:c.progress*100,"%",2):"Aktuell";
- $("prune").textContent=c.pruned?"Pruned":"Archiv";$("disk").textContent=unit(c.disk_bytes==null?null:c.disk_bytes/1e9,"GB",1);
- $("peers").textContent=fmt(n.connections);$("directions").textContent=fmt(n.inbound)+" / "+fmt(n.outbound);
- $("sent").textContent=unit(n.sent==null?null:n.sent/1e9,"GB",2);$("received").textContent=unit(n.received==null?null:n.received/1e9,"GB",2);
- $("version").textContent="Nodeblick · "+(n.version||"Bitcoin Core");$("updated").textContent="Letzte Messung: "+new Date(s.time).toLocaleTimeString("de-DE");
+ lastSnapshot=s;renderMarket(data.market);renderHistogram(extras.histogram);renderPeers(extras.peer);
+ const db=data.database;
+ $("dbstatus").textContent=db?.available?"SQLite: "+dataSize(db.bytes)+" · Limit "+dataSize(db.limit_bytes)+" · "+db.retention_days+" Tage Aufbewahrung"+(db.error?" · "+db.error:""):(db?.error||"SQLite-Historie nicht verfügbar.");
  history=data.history||[];chart();
+ if(!s)return;
+ s.fees.forEach(x=>{
+   $("fee"+x.target).textContent=fmt(x.rate,4);
+   $("target"+x.target).textContent=x.actual_target&&x.actual_target!==x.target?"Schätzung: "+x.actual_target+" Blöcke":x.target+" Blöcke";
+ });
+ $("feeNote").textContent=s.fees.some(f=>f.rate==null)?"Für einzelne Ziele liegen noch nicht genügend Beobachtungen vor.":"Bitcoin-Core-Schätzungen · Aktualisierung alle 15 Sekunden";
+ const p=s.mempool,n=s.network,c=s.chain;
+ $("tx").textContent=fmt(p.transactions);$("vsize").textContent=unit(ratio(p.virtual_bytes,1e6),"MvB",2);$("blocksWaiting").textContent=unit(ratio(p.virtual_bytes,1e6),"Blöcke",2);
+ $("averageFee").textContent=unit(ratio(p.total_fees_btc,p.virtual_bytes,1e8),"sat/vB",3);$("totalfees").textContent=unit(p.total_fees_btc,"BTC",5);
+ const pct=ratio(p.memory,p.capacity,100);$("percent").textContent=unit(pct,"%",1);$("fill").style.width=Math.min(pct||0,100)+"%";$("meter").setAttribute("aria-valuenow",Math.min(pct||0,100));
+ $("memory").textContent=dataSize(p.memory)+" von "+dataSize(p.capacity);
+ $("minimum").textContent=unit(p.minimum,"sat/vB",3);$("relay").textContent=unit(p.relay,"sat/vB",3);$("incremental").textContent=unit(p.incremental,"sat/vB",3);
+ $("height").textContent=fmt(c.height);$("sync").textContent=c.syncing?unit(ratio(c.progress,1,100),"%",2):"Aktuell";
+ $("blockTime").textContent=valid(c.block_time)?new Date(c.block_time*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" · vor "+duration(Math.max(0,(Date.parse(s.time)/1000-c.block_time)/60)):"—";
+ $("difficulty").textContent=valid(c.difficulty)?compact(c.difficulty):"—";
+ if(valid(c.difficulty))$("difficulty").title=fmt(c.difficulty,2);
+ $("prune").textContent=c.pruned?"Pruned":"Archiv";$("disk").textContent=dataSize(c.disk_bytes);$("pruneTarget").textContent=valid(c.prune_target)?dataSize(c.prune_target):"—";
+ $("pruneHeight").textContent=c.pruned?fmt(c.pruneheight):"—";const prunePct=ratio(c.disk_bytes,c.prune_target,100);
+ $("pruneMeter").hidden=prunePct==null;$("prunePercent").textContent=unit(prunePct,"%",1);$("prunefill").style.width=Math.min(prunePct||0,100)+"%";
+ $("down").textContent=unit(n.down_mbps,"Mbit/s",2);$("up").textContent=unit(n.up_mbps,"Mbit/s",2);
+ $("peers").textContent=fmt(n.connections);$("directions").textContent=fmt(n.inbound)+" / "+fmt(n.outbound);
+ $("sent").textContent=dataSize(n.sent);$("received").textContent=dataSize(n.received);
+ $("version").textContent="Nodeblick · "+(n.version||"Bitcoin Core");$("updated").textContent="Letzte Messung: "+toTime(s.time);
 }
-async function refresh(){try{const r=await fetch("/api/status",{cache:"no-store"});if(!r.ok)throw Error();render(await r.json())}catch(e){if(market){market={...market,stale:true};renderMarket(market)}$("dot").className="dot offline";$("status").textContent="Dashboard getrennt";$("banner").hidden=false;$("banner").textContent="Dashboard nicht erreichbar. Bereits angezeigte Daten sind möglicherweise veraltet."}}
+async function refresh(){
+ try{const r=await fetch("/api/status",{cache:"no-store"});if(!r.ok)throw Error();render(await r.json());}
+ catch(e){if(market){market={...market,stale:true};renderMarket(market)}$("dot").className="dot offline";$("status").textContent="Dashboard getrennt";$("banner").hidden=false;$("banner").textContent="Dashboard nicht erreichbar. Bereits angezeigte Daten sind möglicherweise veraltet.";}
+ if(Date.now()-lastHistoryLoad>=60000)loadHistory();
+}
 refresh();setInterval(refresh,15000);
 </script>
 </body></html>

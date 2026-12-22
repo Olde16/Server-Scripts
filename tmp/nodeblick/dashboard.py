@@ -13,11 +13,16 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.request import Request, urlopen
+from urllib.parse import urlsplit, parse_qs
+
+from extra import ExtraStats, number
+from historydb import HistoryDB, METRICS, RANGES, INTERVAL as DB_INTERVAL
 
 TARGETS = (2, 6, 12)
 METHODS = ("getblockchaininfo", "getmempoolinfo", "getnetworkinfo", "getnettotals")
 POLL = 15
 HISTORY_INTERVAL = 30
+DB_PATH = "/var/lib/nodeblick/history.sqlite3"
 PRICE_INTERVAL = 60
 PRICE_URL = "https://api.kraken.com/0/public/Ticker?pair=XBTEUR"
 LOG = logging.getLogger("nodeblick")
@@ -46,7 +51,7 @@ class PriceFeed:
         if not self.enabled:
             return
         try:
-            request = Request(PRICE_URL, headers={"Accept": "application/json", "User-Agent": "Nodeblick/1.1"})
+            request = Request(PRICE_URL, headers={"Accept": "application/json", "User-Agent": "Nodeblick/1.2"})
             with urlopen(request, timeout=5) as response:
                 data = json.loads(response.read(65536))
             if data.get("error") or len(data["result"]) != 1:
@@ -123,27 +128,96 @@ class Core:
                       "syncing": chain.get("initialblockdownload", True),
                       "progress": chain.get("verificationprogress"), "pruned": chain.get("pruned"),
                       "pruneheight": chain.get("pruneheight"), "disk_bytes": chain.get("size_on_disk"),
-                      "network": chain.get("chain")},
+                      "network": chain.get("chain"), "block_time": chain.get("time"),
+                      "difficulty": chain.get("difficulty"), "prune_target": chain.get("prune_target_size"),
+                      "automatic_pruning": chain.get("automatic_pruning")},
             "mempool": {"transactions": pool.get("size"), "virtual_bytes": pool.get("bytes"),
                         "memory": pool.get("usage"), "capacity": pool.get("maxmempool"),
                         "total_fees_btc": pool.get("total_fee"),
                         "minimum": fee_rate(pool.get("mempoolminfee")),
-                        "relay": fee_rate(pool.get("minrelaytxfee"))},
+                        "relay": fee_rate(pool.get("minrelaytxfee")),
+                        "incremental": fee_rate(pool.get("incrementalrelayfee"))},
             "network": {"connections": net.get("connections"), "inbound": net.get("connections_in"),
                         "outbound": net.get("connections_out"), "version": net.get("subversion"),
-                        "sent": traffic.get("totalbytessent"), "received": traffic.get("totalbytesrecv")},
+                        "sent": traffic.get("totalbytessent"), "received": traffic.get("totalbytesrecv"),
+                        "traffic_time": traffic.get("timemillis")},
         }
 
 
+def divide(value, denominator, scale=1):
+    a, b = number(value), number(denominator)
+    return a / b * scale if a is not None and b is not None and b > 0 else None
+
+
+def aggregate(data, market, extra, timestamp):
+    """The same aggregate values power live charts and persistent samples."""
+    pool, chain, net = data["mempool"], data["chain"], data["network"]
+    histogram = extra.get("histogram", {})
+    hist = histogram.get("data") if not histogram.get("stale", True) else None
+    peer_info = extra.get("peer", {})
+    peer = peer_info.get("data") if not peer_info.get("stale", True) else None
+    avg_size = None if hist is None else hist.get("recent_avg_vb")
+    if avg_size is None:
+        avg_size = divide(pool["virtual_bytes"], pool["transactions"])
+    result = {
+        "ts": timestamp, "time": data["time"],
+        "transactions": pool["transactions"], "vbytes": pool["virtual_bytes"],
+        "memory_mb": divide(pool["memory"], 1e6), "min_fee": pool["minimum"], "relay_fee": pool["relay"],
+        "average_fee": divide(pool["total_fees_btc"], pool["virtual_bytes"], 1e8),
+        "fees_btc": pool["total_fees_btc"], "blocks_waiting": divide(pool["virtual_bytes"], 1e6),
+        "avg_tx_vb": avg_size, "down_mbps": net.get("down_mbps"), "up_mbps": net.get("up_mbps"),
+        "peers": net["connections"], "inbound": net["inbound"], "outbound": net["outbound"],
+        "ping_ms": peer.get("median_ping_ms") if peer else None,
+        "peer_age_min": peer.get("average_age_min") if peer else None,
+        "difficulty": chain.get("difficulty"), "height": chain.get("height"),
+        "prune_height": chain.get("pruneheight"), "verification_pct": divide(chain.get("progress"), 1, 100),
+        "mempool_pct": divide(pool["memory"], pool["capacity"], 100), "incremental_fee": pool.get("incremental"),
+        "sent_gb": divide(net["sent"], 1e9), "received_gb": divide(net["received"], 1e9),
+        "version_count": len(peer["versions"]) if peer else None,
+        "block_age_min": max(0, (timestamp - chain["block_time"]) / 60) if number(chain.get("block_time")) is not None else None,
+        "prune_gb": divide(chain["disk_bytes"], 1e9),
+        "prune_target_gb": divide(chain.get("prune_target"), 1e9),
+        "prune_utilization": divide(chain.get("disk_bytes"), chain.get("prune_target"), 100),
+        "btc_eur": market.get("eur") if not market.get("stale", True) else None,
+    }
+    for f in data["fees"]:
+        result["fee" + str(f["target"])] = f["rate"]
+    for i, bucket in enumerate(hist["bins"] if hist else []):
+        result["fee_bin" + str(i)] = divide(bucket["vbytes"], 1e6)
+    return result
+
+
 class State:
-    def __init__(self, core, price=None):
+    def __init__(self, core, price=None, database=None, extra=None):
         self.core = core
         self.price = price if price is not None else PriceFeed(enabled=False)
+        self.database = database
+        self.extra = extra
         self.lock = threading.Lock()
         self.latest = None
         self.error = "Warte auf erste Abfrage."
         self.history = collections.deque(maxlen=121)
         self.last_sample = 0
+        self.last_db_sample = 0
+        self.last_traffic = None
+
+    def rates(self, data):
+        net = data["network"]
+        now = time.monotonic()
+        # Prefer Core's clock for counter differences. Monotonic fallback for old versions.
+        clock = number(net.get("traffic_time"))
+        previous = self.last_traffic
+        sent, received = number(net["sent"]), number(net["received"])
+        net["up_mbps"] = net["down_mbps"] = None
+        if previous is not None:
+            old_now, old_clock, old_sent, old_received = previous
+            dt = (clock - old_clock) / 1000 if clock is not None and old_clock is not None else now - old_now
+            if dt > 0 and dt <= 120 and sent is not None and received is not None and old_sent is not None and old_received is not None:
+                # A Core restart or counter reset must not generate a negative spike.
+                if sent >= old_sent and received >= old_received:
+                    net["up_mbps"] = (sent - old_sent) * 8 / dt / 1e6
+                    net["down_mbps"] = (received - old_received) * 8 / dt / 1e6
+        self.last_traffic = (now, clock, sent, received)
 
     def poll(self):
         try:
@@ -153,14 +227,26 @@ class State:
             message = str(e) if isinstance(e, RuntimeError) else "Keine Verbindung zur Bitcoin-Node."
             with self.lock:
                 self.error = message
+                self.last_traffic = None
+            if self.extra:
+                self.extra.update_core(None, True, False)
             return
+        self.rates(data)
+        if self.extra:
+            self.extra.update_core(data["mempool"]["transactions"], data["chain"]["syncing"], True)
+        extra = self.extra.response() if self.extra else {}
+        timestamp = int(time.time())
+        point = aggregate(data, self.price.response(), extra, timestamp)
+        mono = time.monotonic()
         with self.lock:
             self.latest, self.error = data, None
-            if time.monotonic() - self.last_sample >= HISTORY_INTERVAL or not self.history:
-                pool = data["mempool"]
-                self.history.append({"time": data["time"], "transactions": pool["transactions"],
-                                     "vbytes": pool["virtual_bytes"], "minimum": pool["minimum"]})
-                self.last_sample = time.monotonic()
+            if mono - self.last_sample >= HISTORY_INTERVAL or not self.history:
+                # Missing samples are not fabricated; break gaps in graphs.
+                self.history.append(point)
+                self.last_sample = mono
+        if self.database and (mono - self.last_db_sample >= DB_INTERVAL or not self.last_db_sample):
+            self.database.write(point)
+            self.last_db_sample = mono
 
     def loop(self):
         while True:
@@ -173,7 +259,20 @@ class State:
             result = {"connected": self.error is None, "error": self.error,
                       "snapshot": self.latest, "history": list(self.history), "refresh_seconds": POLL}
         result["market"] = self.price.response()
+        result["extra"] = self.extra.response() if self.extra else {}
+        result["database"] = self.database.status() if self.database else {"available": False, "error": "Historie nicht eingerichtet."}
         return result
+
+    def historical(self, period, metric):
+        with self.lock:
+            cutoff = int(time.time()) - 3600
+            first = next((p["ts"] for p in self.history if p.get("ts", 0) >= cutoff), None)
+        if self.database:
+            return self.database.query(period, metric, before=first)
+        seconds, resolution = RANGES[period]
+        now = int(time.time())
+        return {"points": [], "resolution": resolution, "start": now-seconds, "end": now,
+                "metric": metric, "period": period, "error": "Historie nicht eingerichtet."}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -191,11 +290,21 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
+        parsed = urlsplit(self.path)
+        path = parsed.path
         if path == "/":
             self.send_content(self.server.index, "text/html; charset=utf-8")
         elif path == "/api/status":
             self.send_content(json.dumps(self.server.state.response(), allow_nan=False).encode(), "application/json")
+        elif path == "/api/history":
+            params = parse_qs(parsed.query)
+            period = params.get("range", ["24h"])[0]
+            metric = params.get("metric", ["transactions"])[0]
+            if period not in RANGES or metric not in METRICS:
+                self.send_content(b'{"error":"Ungueltige Auswahl"}', "application/json", 400)
+            else:
+                payload = self.server.state.historical(period, metric)
+                self.send_content(json.dumps(payload, allow_nan=False).encode(), "application/json")
         elif path == "/health":
             ok = self.server.state.response()["connected"]
             self.send_content(b'{"ok":true}' if ok else b'{"ok":false}', "application/json", 200 if ok else 503)
@@ -211,12 +320,16 @@ def main():
     core = Core(os.environ["CORE_HOST"], int(os.environ.get("CORE_PORT", "8332")),
                 os.environ["CORE_USER"], os.environ["CORE_PASSWORD"])
     price = PriceFeed(enabled=os.environ.get("PRICE_ENABLED", "1").lower() not in ("0", "false", "no", "off"))
-    state = State(core, price)
+    database = HistoryDB(DB_PATH)
+    extra = ExtraStats(core)
+    state = State(core, price, database, extra)
     server = ThreadingHTTPServer((os.environ.get("BIND_HOST", "127.0.0.1"),
                                  int(os.environ.get("WEB_PORT", "8080"))), Handler)
     server.index = (Path(__file__).parent / "index.html").read_bytes()
     server.state = state
     threading.Thread(target=state.loop, daemon=True).start()
+    for key in ("peer", "histogram"):
+        threading.Thread(target=extra.loop, args=(key,), daemon=True).start()
     if price.enabled:
         threading.Thread(target=price.loop, daemon=True).start()
     LOG.info("Nodeblick hört auf %s:%s", *server.server_address)

@@ -23,7 +23,8 @@ if ! id nodeblick >/dev/null 2>&1; then
   useradd --system --user-group --no-create-home --shell /usr/sbin/nologin nodeblick
 fi
 install -d -m 755 /opt/nodeblick
-install -m 644 dashboard.py index.html /opt/nodeblick/
+install -d -o nodeblick -g nodeblick -m 750 /var/lib/nodeblick
+install -m 644 dashboard.py historydb.py extra.py index.html /opt/nodeblick/
 install -m 644 nodeblick.service /etc/systemd/system/nodeblick.service
 umask 077
 python3 - "$1" "$2" <<'PY'
@@ -34,7 +35,7 @@ user = "nodeblick"
 password = secrets.token_urlsafe(32)
 salt = secrets.token_hex(16)
 digest = hmac.new(salt.encode(), password.encode(), hashlib.sha256).hexdigest()
-methods = "getblockchaininfo,getmempoolinfo,getnetworkinfo,getnettotals,estimatesmartfee"
+methods = "getblockchaininfo,getmempoolinfo,getnetworkinfo,getnettotals,estimatesmartfee,getpeerinfo,getrawmempool"
 env = f"CORE_HOST={node}\nCORE_PORT=8332\nCORE_USER={user}\nCORE_PASSWORD={password}\nBIND_HOST={lxc}\nWEB_PORT=8080\n"
 with open("/etc/nodeblick.env", "x") as f: f.write(env)
 os.chmod("/etc/nodeblick.env", 0o600)

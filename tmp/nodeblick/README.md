@@ -34,7 +34,7 @@ Die erste IP ist die deiner Bitcoin-VM, die zweite die des LXC. Unbedingt beide 
     rpcbind=192.168.1.20
     rpcallowip=192.168.1.21/32
     rpcauth=nodeblick:<salt>$<hash>
-    rpcwhitelist=nodeblick:getblockchaininfo,getmempoolinfo,getnetworkinfo,getnettotals,estimatesmartfee
+    rpcwhitelist=nodeblick:getblockchaininfo,getmempoolinfo,getnetworkinfo,getnettotals,estimatesmartfee,getpeerinfo,getrawmempool
     rpcwhitelistdefault=0
 
 Das Skript speichert die tatsächlichen Zeilen zusätzlich unter /root/nodeblick-bitcoin.conf.txt im LXC. Dieses Dokument enthält lediglich den gehashten RPC-Zugang, nicht das Klartextpasswort.
@@ -63,7 +63,7 @@ Im Browser auf deinem lokalen Netz:
 
 IP ersetzen. Die Oberfläche ist absichtlich ohne Login, ausschließlich für ein vertrauenswürdiges LAN; über die LXC-/Proxmox-Firewall bei Bedarf auch Port 8080 auf dein Verwaltungsnetz beschränken. Kein Portforwarding.
 
-Alle 15 Sekunden wird eine feste Anzahl von lesenden RPC-Methoden abgefragt. Schätzungen werden in sat/vB umgerechnet und sind keine Bestätigungsgarantie. Wenn die Node neu synchronisiert oder die Gebührenstatistik noch nicht ausreicht, fehlen einzelne Schätzungen. Der Verlauf wird erst ab Dashboard-Start gesammelt (RAM, ca. eine Stunde) und geht beim Neustart verloren. Bei einer Verbindungsstörung wird der letzte Messwert sichtbar als veraltet markiert. Der Browser erhält keine RPC-Zugangsdaten.
+Alle 15 Sekunden wird eine feste Anzahl von lesenden RPC-Methoden abgefragt. Schätzungen werden in sat/vB umgerechnet und sind keine Bestätigungsgarantie. Wenn die Node neu synchronisiert oder die Gebührenstatistik noch nicht ausreicht, fehlen einzelne Schätzungen. Der orange Live-Verlauf umfasst die letzte Stunde im RAM. Die violette Historie wird seit dem ersten Start der erweiterten Version in SQLite auf dem LXC gespeichert und bleibt nach Neustart erhalten. Bei einer Verbindungsstörung wird der letzte Messwert sichtbar als veraltet markiert. Der Browser erhält keine RPC-Zugangsdaten.
 
 ## 4. Bestehendes Dashboard aktualisieren
 
@@ -71,11 +71,25 @@ Neue Version des Archivs in den LXC laden und entpacken, dann im entpackten Ordn
 
     bash update.sh
 
-Das Skript sichert die bisherigen Anwendungsdateien unter /opt/nodeblick/.backup.* und ersetzt nur dashboard.py und index.html. Es startet ausschließlich Nodeblick neu, nicht Bitcoin Core. /etc/nodeblick.env, die systemd-Unit und bitcoin.conf bleiben unangetastet. Bei einem direkt erkannten Startfehler stellt es die vorherige App wieder her. Nicht erneut install.sh ausführen.
+Das Skript sichert die bisherigen Anwendungsdateien unter /opt/nodeblick/.backup.* und ersetzt nur dashboard.py, historydb.py, extra.py und index.html. Es legt das Datenverzeichnis /var/lib/nodeblick mit dem Eigentümer nodeblick an bzw. verwendet es weiter; die Datenbank wird nicht gelöscht. Es startet ausschließlich Nodeblick neu, nicht Bitcoin Core. /etc/nodeblick.env, die systemd-Unit und bitcoin.conf bleiben unangetastet. Bei einem direkt erkannten Startfehler stellt es die vorherige App wieder her. Nicht erneut install.sh ausführen.
 
-Der BTC/EUR-Kurs wird aus https://api.kraken.com/0/public/Ticker?pair=XBTEUR im LXC alle 60 Sekunden abgefragt (HTTPS, keine Anmeldung, keine Weitergabe von RPC- oder Transaktionsdaten). Der letzte Kurs bleibt bei einem Fehler als veraltet gekennzeichnet; nach einem Neustart wird der Kurs neu geladen. Die Node-Abfragen laufen unabhängig weiter. Ohne Internetzugang oder bei API-Ausfall bleibt die EUR-Anzeige leer bzw. veraltet. Der Börsenkurs ist indikativ, kein garantierter Ausführungskurs. Die Transaktionsgröße für die Beispielkosten ist im Dashboard frei einstellbar (anfangs 140 vB). Die Gebühr wird auf ganze Satoshis aufgerundet.
+Der BTC/EUR-Kurs wird aus https://api.kraken.com/0/public/Ticker?pair=XBTEUR im LXC alle 60 Sekunden abgefragt (HTTPS, keine Anmeldung, keine Weitergabe von RPC- oder Transaktionsdaten). Der letzte Kurs bleibt bei einem Fehler als veraltet gekennzeichnet; nach einem Neustart wird der Kurs neu geladen. Die Node-Abfragen laufen unabhängig weiter. Ohne Internetzugang oder bei API-Ausfall bleibt die EUR-Anzeige leer bzw. veraltet. Der Börsenkurs ist indikativ, kein garantierter Ausführungskurs. Die angezeigten ungefähren Gesamtkosten verwenden die mittlere BIP141-vSize der letzten bis zu 100 noch im lokalen Mempool befindlichen Transaktionen, anhand ihres lokalen Eintrittszeitpunkts (auf ganze vB gerundet). Ohne aktuelle Detailabfrage wird der Mittelwert des gesamten Mempools verwendet und entsprechend gekennzeichnet. Die Gebühr wird auf ganze Satoshis aufgerundet.
 
 Optional: Für einen rein lokalen Betrieb PRICE_ENABLED=0 in /etc/nodeblick.env ergänzen und nur nodeblick neu starten. Für HTTPS muss der LXC über gültige CA-Zertifikate (Ubuntu/Debian: ca-certificates) verfügen.
+
+## 5. Erweiterte Statistiken und Historie
+
+Die bisherige Node-/RPC-Konfiguration bleibt grundsätzlich gültig. Für Peer-Details und Gebührenverteilung muss in der **bereits vorhandenen** rpcwhitelist-Zeile für nodeblick lediglich getpeerinfo und getrawmempool am Ende angehängt werden (keine zweite Zeile für denselben Benutzer hinzufügen, da Whitelists zusammen geschnitten werden). Beispiel der vollständigen bisherigen Liste mit Ergänzung:
+
+    rpcwhitelist=nodeblick:getblockchaininfo,getmempoolinfo,getnetworkinfo,getnettotals,estimatesmartfee,getpeerinfo,getrawmempool
+
+Andere Optionen, z. B. rpcuser/rpcpassword, rpcauth, rpcbind, rpcallowip und prune, unangetastet lassen. Bitcoin Core einmal neu starten. Die erweiterten Abfragen laufen getrennt, sodass fehlende Rechte die ursprünglichen Kennzahlen nicht beeinträchtigen.
+
+- Die aktuelle Download-/Upload-Rate wird aus getnettotals-Differenzen berechnet; bei Neustart, Zählerrücksetzung oder langer Messlücke gibt es zunächst keinen Rate-Wert.
+- Peer-Details werden alle 60 Sekunden gelesen (Ping, Verbindungsdauer, Version, Transport, gesendete/empfangene Bytes). Es werden keine Peer-IP-Adressen angezeigt oder gespeichert.
+- Die Gebührenverteilung wird alle 180 Sekunden über getrawmempool true ermittelt. Es werden Basisgebühren je BIP141-vB verwendet, nicht die paketübergreifende Mining-Priorisierung. Um Node und LXC bei sehr großen Mempools zu schonen, pausiert die Detailabfrage bei mehr als 150.000 Transaktionen oder über 160 MiB RPC-Antwort. Die vorherige Auswertung wird als veraltet angezeigt. Die JSON-Antwort wird schrittweise verarbeitet; Transaktions-IDs werden weder gespeichert noch im Browser angezeigt. Bei erlaubter Abfrage bleibt das Dashboard auch bei Pruning funktionsfähig.
+- SQLite speichert alle 60 Sekunden einen aggregierten Messpunkt unter /var/lib/nodeblick/history.sqlite3. Die Historie beginnt mit der Installation dieser Version (keine rückwirkend erfundenen Daten). Kein Speichern einzelner Transaktionen, Peer-Adressen oder RPC-Geheimnisse. Die Datenbankdatei ist auf 900 MiB beschränkt, mit Reserve für kurze Rollback-Journale. Ältere Werte (über 365 Tage) werden automatisch in begrenzten Stapeln entfernt; bei Platzknappheit werden die ältesten Messpunkte zur Wiederverwendung des Speicherplatzes gelöscht. Die Datei schrumpft dabei nicht unbedingt. Bei Datenbankfehlern bleiben Live-Daten verfügbar.
+- Zeitraum im Diagramm: 1 Stunde, 24 Stunden, 7 Tage, 30 Tage oder 1 Jahr. Längere Zeiträume weisen Mittelwerte je Zeitintervall auf. Historische Daten sind violett, Live-Daten der letzten Stunde orange; Messlücken werden nicht künstlich aufgefüllt. Peer-Daten werden historisch nur aggregiert (Anzahl, Median-Ping, mittlere Verbindungsdauer), keine Einzel-Peer-Historie.
 
 ## Verwaltung und Diagnose
 
@@ -102,6 +116,13 @@ Im LXC als root:
     rm /etc/systemd/system/nodeblick.service
     systemctl daemon-reload
     rm -r /opt/nodeblick
+
+Optional nur wenn du auch die gesamte Messhistorie unwiederbringlich löschen willst:
+
+    rm -r /var/lib/nodeblick
+
+Für die Zugangsdaten (bei endgültiger Deinstallation):
+
     rm /etc/nodeblick.env /root/nodeblick-bitcoin.conf.txt
 
 Auf der Bitcoin-VM die ausschließlich für Nodeblick eingetragenen rpcauth/rpcwhitelist/rpcallowip/rpcbind-Zeilen und Firewall-Regel wieder entfernen, ursprüngliche RPC-Konfiguration wiederherstellen und bitcoind sauber neu starten.
@@ -110,4 +131,6 @@ Auf der Bitcoin-VM die ausschließlich für Nodeblick eingetragenen rpcauth/rpcw
 
 - Bitcoin Core RPC-Dokumentation: https://bitcoincore.org/en/doc/32.0.0/rpc/util/estimatesmartfee/
 - Öffentliche Kraken-Kurs-API: https://docs.kraken.com/api-reference/market-data/get-ticker-information
+- Bitcoin Core Peer-Statistiken: https://bitcoincore.org/en/doc/32.0.0/rpc/network/getpeerinfo/
+- Bitcoin Core Mempool-Details: https://bitcoincore.org/en/doc/32.0.0/rpc/blockchain/getrawmempool/
 - Bitcoin Core RPC-Sicherheit: https://github.com/bitcoin/bitcoin/blob/master/doc/JSON-RPC-interface.md
