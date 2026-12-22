@@ -150,18 +150,35 @@ function valText(v){
  const decimals=metric==="fees_btc"?6:metric.startsWith("fee")||["min_fee","relay_fee","incremental_fee","average_fee"].includes(metric)?3:2;
  return fmt(v,decimals);
 }
-function tickTime(t){
+function tickTime(t,span){
  const d=new Date(t*1000);
- return period==="1h"||period==="24h"?d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
+ if(span<=300)return d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+ if(span<=86400)return d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+ return d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
+}
+function chartBounds(points,from,to){
+ // Do not change the selected range's filter; zoom only the displayed axis while it fills.
+ if(!points.length)return {start:from,end:to,zoomed:false};
+ const first=points[0].ts,last=points.at(-1).ts,requested=to-from;
+ if(first-from<=requested*.03)return {start:from,end:to,zoomed:false};
+ const padding=Math.max(8,(last-first)*.04);
+ let start=Math.max(from,first-padding),end=Math.min(to,last+padding);
+ // A meaningful domain even for one sample, without showing future data.
+ if(end-start<60)start=Math.max(from,end-60);
+ if(end-start<60)end=Math.min(to,start+60);
+ return {start,end,zoomed:true};
 }
 function chart(){
- const end=Math.floor(Date.now()/1000),start=end-secondsByRange[period];
- const live=history.map(x=>({ts:x.ts??Date.parse(x.time)/1000,value:x[metric],live:true})).filter(x=>valid(x.ts)&&valid(x.value)&&x.ts>=start&&x.ts<=end&&x.ts>=end-3600).map(x=>({...x,value:metricValue(x.value)}));
- const boundary=live[0]?.ts??end;
- const historic=(past?.points||[]).filter(x=>valid(x.value)&&x.ts>=start&&x.ts<boundary&&x.ts<=end).map(x=>({...x,value:metricValue(x.value),live:false}));
+ const now=Math.floor(Date.now()/1000),from=now-secondsByRange[period];
+ const live=history.map(x=>({ts:x.ts??Date.parse(x.time)/1000,value:x[metric],live:true})).filter(x=>valid(x.ts)&&valid(x.value)&&x.ts>=from&&x.ts<=now&&x.ts>=now-3600).map(x=>({...x,value:metricValue(x.value)})).sort((a,b)=>a.ts-b.ts);
+ const boundary=live[0]?.ts??now;
+ const historic=(past?.points||[]).filter(x=>valid(x.value)&&x.ts>=from&&x.ts<boundary&&x.ts<=now).map(x=>({...x,value:metricValue(x.value),live:false})).sort((a,b)=>a.ts-b.ts);
  const all=[...historic,...live].sort((a,b)=>a.ts-b.ts);chartPoints=all;
  const svg=$("chart"),empty=$("empty");svg.hidden=all.length===0;empty.hidden=all.length>0;
- $("chartnote").textContent=past?.error||((past?.resolution||0)>60?"Historie: Ø je "+duration(past.resolution/60):"Historie: 1-Minuten-Messwerte");
+ const {start,end,zoomed}=chartBounds(all,from,now);
+ const historyNote=past?.error||((past?.resolution||0)>60?"Historie: Ø je "+duration(past.resolution/60):"Historie: 1-Minuten-Messwerte");
+ const detail=all.length===1?"1 Messpunkt · ":zoomed?"Zeitachse an Messwerte angepasst · ":"";
+ $("chartnote").textContent=detail+historyNote;
  if(!all.length){$("chartreadout").textContent="Noch keine Messwerte";return;}
  const w=Math.max(280,$("chartwrap").clientWidth||980),h=$("chartwrap").clientHeight||245,l=w<400?52:68,r=12,t=13,b=27;
  svg.setAttribute("viewBox","0 0 "+w+" "+h);
@@ -171,12 +188,12 @@ function chart(){
  const px=ts=>l+(ts-start)/(end-start)*(w-l-r),py=v=>t+(high-v)/(high-low)*(h-t-b);
  let markup="";
  for(let i=0;i<5;i++){const y=t+i*(h-t-b)/4,v=high-(high-low)*i/4;markup+='<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" stroke="#2b3038"/><text x="'+(l-7)+'" y="'+(y+4)+'" text-anchor="end" fill="#a0a9b5" font-size="11">'+(Math.abs(v)>=10000?compact(v):valText(v).replace(" €",""))+'</text>';}
- for(let i=0;i<=(w<420?2:4);i++){const n=w<420?2:4,ts=start+i*(end-start)/n,x=px(ts);markup+='<text x="'+x+'" y="'+(h-5)+'" text-anchor="'+(i===0?"start":i===n?"end":"middle")+'" fill="#a0a9b5" font-size="11">'+tickTime(ts)+'</text>';}
+ for(let i=0;i<=(w<420?2:4);i++){const n=w<420?2:4,ts=start+i*(end-start)/n,x=px(ts);markup+='<text x="'+x+'" y="'+(h-5)+'" text-anchor="'+(i===0?"start":i===n?"end":"middle")+'" fill="#a0a9b5" font-size="11">'+tickTime(ts,end-start)+'</text>';}
  function series(points,color,gap){
    if(!points.length)return;
    let path="",previous=null;
    for(const p of points){const x=px(p.ts),y=py(p.value),separate=!previous||p.ts-previous.ts>gap;path+=(separate?"M":"L")+x.toFixed(2)+" "+y.toFixed(2)+" ";
-     if(separate||points.length<20)markup+='<circle cx="'+x+'" cy="'+y+'" r="2.3" fill="'+color+'"/>';
+     if(separate||points.length<20)markup+='<circle cx="'+x+'" cy="'+y+'" r="'+(points.length===1?4:2.3)+'" fill="'+color+'"/>';
      previous=p;
    }
    markup+='<path d="'+path+'" stroke="'+color+'" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
