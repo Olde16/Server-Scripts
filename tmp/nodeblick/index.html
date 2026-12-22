@@ -16,12 +16,13 @@ h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.8px;margin:0 0 7px;font-weig
 
 .tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);margin:-12px 0 25px;padding:0 0 8px;scrollbar-width:thin}.tabs button{flex:none;padding:11px 15px;font-size:13px;font-weight:650;border-radius:9px;white-space:nowrap}.tabs button[aria-selected=true]{background:#2b2926;color:var(--orange);box-shadow:inset 0 -2px var(--orange)}.tabs button:hover{background:#242932}.page{min-width:0}.pagehead{margin-bottom:20px}.trendgrid,.statwide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}.trendcard{padding:18px;min-width:0}.trendhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.trendhead select{max-width:100%;width:auto}.trendvalue{font-size:25px;font-weight:700;letter-spacing:-.7px;margin:13px 0 0}.trendplot{height:184px;margin-top:8px}.trendplot svg{width:100%;height:100%;display:block}.page>.card{margin-bottom:14px}.refgrid,.usagegrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}.refgrid label{display:block;color:var(--muted);font-size:12px}.refgrid input{width:100%;margin-top:5px;font:inherit;color:var(--text);background:#222830;border:1px solid var(--line);border-radius:8px;padding:9px}.usagecard .big{margin:7px 0 3px}.usagecard .bar{margin:13px 0 8px}.resource-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}.hourplot{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));align-items:end;height:155px;gap:3px;padding-top:10px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#303640 25%)}.hourpair{height:100%;display:flex;align-items:end;gap:2px;min-width:0}.hourpair span{display:block;width:50%;border-radius:3px 3px 0 0;min-width:1px}.hourpair.missing{background:repeating-linear-gradient(135deg,transparent 0,transparent 4px,#303640 5px,transparent 6px);opacity:.5}.uploadkey{background:var(--orange)}.downloadkey{background:#78d6a5}.hourlabels{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:8px}.messagebars,.composition{display:grid;gap:10px;margin:14px 0}.msgrow{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;font-size:12px}.msgtracks{display:grid;gap:4px}.msgtrack{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px}.msgtrack>span:first-child{width:36px}.msgtrack>span:last-child{min-width:73px;text-align:right}.msgtrack .bar{flex:1;margin:0;height:7px}.msgtrack .fill.receive{background:var(--green)}.composition-row{display:grid;grid-template-columns:minmax(100px,1.3fr) minmax(80px,1fr) 40px;align-items:center;gap:9px;font-size:12px}.composition-row>span:first-child{overflow-wrap:anywhere}.composition-row .bar{margin:0}.composition-row .fill{background:var(--history)}.composition-row>span:last-child{color:var(--muted);text-align:right}
 @media(max-width:750px){.trendgrid,.statwide,.usagegrid{grid-template-columns:1fr}.refgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{padding:10px 12px}.msgrow{grid-template-columns:86px 1fr}.trendplot{height:175px}}
+.chartprefs{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-10px 0 25px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}.chartprefs label{font-weight:650;color:var(--text)}.datecontrols{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin:12px 0}.datecontrols label{display:grid;gap:4px;color:var(--muted);font-size:11px}.datecontrols input{font:inherit;color:var(--text);background:#222830;border:1px solid var(--line);padding:8px;border-radius:8px;max-width:100%}.datecontrols button,.detailbutton{border:1px solid var(--line);background:#222830;color:var(--text)}.detailbutton{font-size:11px;padding:5px 8px;white-space:nowrap}#dateError{color:var(--red)}.trendvalue{overflow-wrap:anywhere}
 </style>
 </head>
 <body><main>
 <header><div class="brand"><div class="coin" aria-hidden="true">₿</div><div><div class="brandname">Nodeblick</div><div class="sub">Bitcoin · Mempool</div></div></div><div class="headstats"><div id="pricebox" class="pricebox" data-stale="true"><strong id="btcprice">—</strong><div id="priceinfo" class="hint">BTC/EUR · Kurs wird geladen</div></div><div class="status" role="status"><span id="dot" class="dot"></span><span id="status">Verbinde …</span></div></div></header>
 <div id="banner" class="banner" hidden role="status"></div>
-<nav class="tabs" role="tablist" aria-label="Dashboard-Bereiche"><button id="tab-fees" role="tab" data-tab="fees" aria-controls="page-fees" aria-selected="true" tabindex="0" type="button">Gebühren</button><button id="tab-mempool" role="tab" data-tab="mempool" aria-controls="page-mempool" aria-selected="false" tabindex="-1" type="button">Mempool</button><button id="tab-peers" role="tab" data-tab="peers" aria-controls="page-peers" aria-selected="false" tabindex="-1" type="button">Peers</button><button id="tab-network" role="tab" data-tab="network" aria-controls="page-network" aria-selected="false" tabindex="-1" type="button">Netzwerk</button><button id="tab-chain" role="tab" data-tab="chain" aria-controls="page-chain" aria-selected="false" tabindex="-1" type="button">Blockchain</button><button id="tab-resources" role="tab" data-tab="resources" aria-controls="page-resources" aria-selected="false" tabindex="-1" type="button">Ressourcen</button><button id="tab-history" role="tab" data-tab="history" aria-controls="page-history" aria-selected="false" tabindex="-1" type="button">Verlauf</button></nav><section class="page" id="page-fees" data-page="fees" role="tabpanel" aria-labelledby="tab-fees"><div class="intro"><h1>Gebührenempfehlungen</h1><div class="hint">Aus deinem eigenen Bitcoin Core. Zielzeiten sind Richtwerte, keine Bestätigungsgarantie.</div></div>
+<nav class="tabs" role="tablist" aria-label="Dashboard-Bereiche"><button id="tab-fees" role="tab" data-tab="fees" aria-controls="page-fees" aria-selected="true" tabindex="0" type="button">Gebühren</button><button id="tab-mempool" role="tab" data-tab="mempool" aria-controls="page-mempool" aria-selected="false" tabindex="-1" type="button">Mempool</button><button id="tab-peers" role="tab" data-tab="peers" aria-controls="page-peers" aria-selected="false" tabindex="-1" type="button">Peers</button><button id="tab-network" role="tab" data-tab="network" aria-controls="page-network" aria-selected="false" tabindex="-1" type="button">Netzwerk</button><button id="tab-chain" role="tab" data-tab="chain" aria-controls="page-chain" aria-selected="false" tabindex="-1" type="button">Blockchain</button><button id="tab-resources" role="tab" data-tab="resources" aria-controls="page-resources" aria-selected="false" tabindex="-1" type="button">Ressourcen</button><button id="tab-history" role="tab" data-tab="history" aria-controls="page-history" aria-selected="false" tabindex="-1" type="button">Verlauf</button></nav><div class="chartprefs"><label for="smoothing">Glättung aller Zeitdiagramme</label><select class="select" id="smoothing"><option value="0">Aus · Originalwerte</option><option value="60">1 Minute</option><option value="120">2 Minuten</option><option value="300">5 Minuten</option><option value="900">15 Minuten</option><option value="3600">1 Stunde</option></select><span class="hint">Nur Darstellung · Rohdaten bleiben erhalten.</span></div><section class="page" id="page-fees" data-page="fees" role="tabpanel" aria-labelledby="tab-fees"><div class="intro"><h1>Gebührenempfehlungen</h1><div class="hint">Aus deinem eigenen Bitcoin Core. Zielzeiten sind Richtwerte, keine Bestätigungsgarantie.</div></div>
 <section class="grid3" aria-label="Gebührenempfehlungen">
 <div class="card fee primary"><div class="feename">Schnell</div><div class="number"><span id="fee2">—</span><span class="unit">sat/vB</span></div><div class="foot"><span>≈ 20 Minuten</span><span id="target2">2 Blöcke</span></div><div id="cost2" class="calcline">—</div></div>
 <div class="card fee"><div class="feename">Normal</div><div class="number"><span id="fee6">—</span><span class="unit">sat/vB</span></div><div class="foot"><span>≈ 1 Stunde</span><span id="target6">6 Blöcke</span></div><div id="cost6" class="calcline">—</div></div>
@@ -34,11 +35,11 @@ h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.8px;margin:0 0 7px;font-weig
 <div id="histEmpty" class="hint">Warte auf Detaildaten …</div>
 <div id="histBody" hidden><div class="histrow histhead"><span>sat/vB</span><span>MvB</span><span>TX</span></div><div class="histrows" id="histRows"></div></div>
 </section>
-<div class="resource-row"><div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Live</span></div><div class="segmented" aria-label="Diagrammzeitraum"><button data-trend-range="1h" type="button" aria-pressed="false">1h</button><button data-trend-range="24h" type="button" aria-pressed="true">24h</button><button data-trend-range="7d" type="button" aria-pressed="false">7T</button><button data-trend-range="30d" type="button" aria-pressed="false">30T</button><button data-trend-range="1y" type="button" aria-pressed="false">1J</button></div></div><div class="trendgrid" id="trends-fees"></div></section><section class="page" id="page-mempool" data-page="mempool" role="tabpanel" aria-labelledby="tab-mempool" hidden><div class="pagehead"><h1>Mempool</h1><div class="hint">Unbestätigte Transaktionen und Speicherbedarf deiner Node.</div></div><div class="card"><div class="sectionhead"><h2>Mempool</h2><span class="hint">Nur diese Node</span></div>
+<div class="resource-row"><div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Seit Seitenaufruf</span></div><div class="segmented" aria-label="Diagrammzeitraum"><button data-trend-range="1h" type="button" aria-pressed="false">1h</button><button data-trend-range="24h" type="button" aria-pressed="true">24h</button><button data-trend-range="7d" type="button" aria-pressed="false">7T</button><button data-trend-range="30d" type="button" aria-pressed="false">30T</button><button data-trend-range="1y" type="button" aria-pressed="false">1J</button></div></div><div class="trendgrid" id="trends-fees"></div></section><section class="page" id="page-mempool" data-page="mempool" role="tabpanel" aria-labelledby="tab-mempool" hidden><div class="pagehead"><h1>Mempool</h1><div class="hint">Unbestätigte Transaktionen und Speicherbedarf deiner Node.</div></div><div class="card"><div class="sectionhead"><h2>Mempool</h2><span class="hint">Nur diese Node</span></div>
 <div class="mempoolstats"><div><div class="eyebrow">Transaktionen</div><div id="tx" class="big">—</div></div><div><div class="eyebrow">Virtuelle Größe</div><div id="vsize" class="big">—</div></div><div><div class="eyebrow">Blockäquivalente</div><div id="blocksWaiting" class="big">—</div></div><div><div class="eyebrow">Gebühren gesamt</div><div id="totalfees" class="big">—</div><div id="totaleur" class="eurvalue">—</div></div><div><div class="eyebrow">Ø Gebührenrate</div><div id="averageFee" class="big">—</div></div><div><div class="eyebrow">Ø Transaktionsgröße</div><div id="avgSize" class="big">—</div><div id="avgDetail" class="hint">—</div></div></div>
 <div class="space"><span>RAM-Auslastung Mempool</span><strong id="percent">—</strong></div><div class="bar" role="progressbar" id="meter" aria-label="Mempool-Speicherauslastung" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill" class="fill"></div></div><div id="memory" class="hint">—</div>
 </div>
-<div class="resource-row"><div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Live</span></div><div class="segmented" aria-label="Diagrammzeitraum"><button data-trend-range="1h" type="button" aria-pressed="false">1h</button><button data-trend-range="24h" type="button" aria-pressed="true">24h</button><button data-trend-range="7d" type="button" aria-pressed="false">7T</button><button data-trend-range="30d" type="button" aria-pressed="false">30T</button><button data-trend-range="1y" type="button" aria-pressed="false">1J</button></div></div><div class="trendgrid" id="trends-mempool"></div></section><section class="page" id="page-peers" data-page="peers" role="tabpanel" aria-labelledby="tab-peers" hidden><div class="pagehead"><h1>Peers</h1><div class="hint">Verbindungsmix, Relay-Verhalten und Qualität deiner Verbindungen.</div></div><section class="card peercard"><div class="sectionhead"><div><h2>Peer-Statistiken</h2><div class="hint">Aktuell verbundene Nodes</div></div><span class="hint" id="peerStatus">Warte auf Detaildaten</span></div>
+<div class="resource-row"><div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Seit Seitenaufruf</span></div><div class="segmented" aria-label="Diagrammzeitraum"><button data-trend-range="1h" type="button" aria-pressed="false">1h</button><button data-trend-range="24h" type="button" aria-pressed="true">24h</button><button data-trend-range="7d" type="button" aria-pressed="false">7T</button><button data-trend-range="30d" type="button" aria-pressed="false">30T</button><button data-trend-range="1y" type="button" aria-pressed="false">1J</button></div></div><div class="trendgrid" id="trends-mempool"></div></section><section class="page" id="page-peers" data-page="peers" role="tabpanel" aria-labelledby="tab-peers" hidden><div class="pagehead"><h1>Peers</h1><div class="hint">Verbindungsmix, Relay-Verhalten und Qualität deiner Verbindungen.</div></div><section class="card peercard"><div class="sectionhead"><div><h2>Peer-Statistiken</h2><div class="hint">Aktuell verbundene Nodes</div></div><span class="hint" id="peerStatus">Warte auf Detaildaten</span></div>
 <div id="peerEmpty" class="hint">Warte auf Detaildaten …</div>
 <div id="peerBody" hidden><div class="peerstatgrid"><div><div class="eyebrow">Median-Latenz</div><div class="big" id="peerPing">—</div></div><div><div class="eyebrow">Ø Verbindungsdauer</div><div class="big" id="peerAge">—</div></div><div><div class="eyebrow">Softwareversionen</div><div class="big" id="peerVersions">—</div></div></div><div id="versionList" class="versionlist"></div><div class="hint">Verbindungsarten aus Sicht deiner Node</div><div id="connectionMix" class="versionlist"></div>
 <div class="relaypanel" id="relayPanel" hidden><div class="relayhead"><div><h3>Gebührenfilter der Peers</h3><div class="hint" id="relayComparison">Vergleich mit eigenem Relay-Minimum</div></div><div class="hint" id="peerFilterMedian">—</div></div>
@@ -47,9 +48,9 @@ h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.8px;margin:0 0 7px;font-weig
 <details><summary id="peerDetails">Peer-Details</summary><div class="tablewrap"><table><thead><tr><th>Peer</th><th>Richtung</th><th>Software</th><th>Netz / Transport</th><th>Latenz</th><th>Verbunden</th><th>Empfangen</th><th>Gesendet</th></tr></thead><tbody id="peerRows"></tbody></table></div></details>
 <details><summary id="peerRelayDetails">Relay &amp; Peer-Funktionen</summary><div class="hint">Gemeinsamer Blockstand und zuletzt empfangene gültige Transaktionen bzw. Blöcke. „—“ bedeutet, dass noch keine verwertbare Information vorliegt.</div><div class="tablewrap capabilities"><table><thead><tr><th>Peer</th><th>Richtung</th><th>Gebührenfilter (sat/vB)</th><th>TX-Relay</th><th>Verbindungsart</th><th>Dienste</th><th>Gemeinsamer Block</th><th>Letzte TX</th><th>Letzter Block</th></tr></thead><tbody id="peerRelayRows"></tbody></table></div></details></div>
 </section>
-<div class="statwide"><section class="card"><h2>Softwareverteilung</h2><div id="versionGraph" class="composition"></div></section><section class="card"><h2>Verbindungsarten</h2><div id="typeGraph" class="composition"></div></section></div><div class="resource-row"><div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Live</span></div><div class="segmented" aria-label="Diagrammzeitraum"><button data-trend-range="1h" type="button" aria-pressed="false">1h</button><button data-trend-range="24h" type="button" aria-pressed="true">24h</button><button data-trend-range="7d" type="button" aria-pressed="false">7T</button><button data-trend-range="30d" type="button" aria-pressed="false">30T</button><button data-trend-range="1y" type="button" aria-pressed="false">1J</button></div></div><div class="trendgrid" id="trends-peers"></div></section><section class="page" id="page-network" data-page="network" role="tabpanel" aria-labelledby="tab-network" hidden><div class="pagehead"><h1>Netzwerk</h1><div class="hint">Bandbreite, Datenvolumen und die P2P-Dienste deiner Node.</div></div><div class="card"><div class="sectionhead"><h2>Netzwerk</h2><span class="hint">Aktuelle Rate · Node-Traffic</span></div><div class="peerstatgrid"><div><div class="eyebrow">Download</div><div class="big" id="down">—</div></div><div><div class="eyebrow">Upload</div><div class="big" id="up">—</div></div></div><div class="kv"><span>Peers</span><strong id="peers">—</strong></div><div class="kv"><span>Eingehend / ausgehend</span><strong id="directions">—</strong></div><div class="kv"><span>Gesendet seit Node-Start</span><strong id="sent">—</strong></div><div class="kv"><span>Empfangen seit Node-Start</span><strong id="received">—</strong></div><p class="hint">Raten aus den Differenzen der kumulierten Bitcoin-Core-Zähler, nicht der gesamten VM.</p><details open><summary>Eigene Node · P2P-Dienste</summary><div class="kv"><span>P2P-Protokollversion</span><strong id="localProtocol">—</strong></div><div class="kv"><span>Fordert TX-Relay von Peers an</span><strong id="localRelay">—</strong></div><div class="kv"><span>P2P-Netzwerk aktiv</span><strong id="localActive">—</strong></div><div class="versionlist" id="localServices"></div></details></div>
-<div class="resource-row"><div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Live</span></div><div class="segmented" aria-label="Diagrammzeitraum"><button data-trend-range="1h" type="button" aria-pressed="false">1h</button><button data-trend-range="24h" type="button" aria-pressed="true">24h</button><button data-trend-range="7d" type="button" aria-pressed="false">7T</button><button data-trend-range="30d" type="button" aria-pressed="false">30T</button><button data-trend-range="1y" type="button" aria-pressed="false">1J</button></div></div><div class="trendgrid" id="trends-network"></div></section><section class="page" id="page-chain" data-page="chain" role="tabpanel" aria-labelledby="tab-chain" hidden><div class="pagehead"><h1>Blockchain</h1><div class="hint">Validierung, Blockstand und lokaler Speicher.</div></div><div class="card"><h2>Blockchain</h2><div class="kv"><span>Blockhöhe</span><strong id="height">—</strong></div><div class="kv"><span>Letzter Block (Headerzeit)</span><strong id="blockTime">—</strong></div><div class="kv"><span>Mining-Schwierigkeit</span><strong id="difficulty">—</strong></div><div class="kv"><span>Synchronisierung</span><strong id="sync">—</strong></div><div class="kv"><span>Speichermodus</span><strong id="prune">—</strong></div><div class="kv"><span>Block- und Undo-Dateien</span><strong id="disk">—</strong></div><div class="kv"><span>Pruning-Ziel</span><strong id="pruneTarget">—</strong></div><div id="pruneMeter" hidden><div class="space" style="margin-top:14px"><span>Pruning-Auslastung</span><strong id="prunePercent">—</strong></div><div class="bar"><div class="fill" id="prunefill"></div></div></div><div class="kv"><span>Ältester verfügbarer Block</span><strong id="pruneHeight">—</strong></div></div>
-<div class="resource-row"><div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Live</span></div><div class="segmented" aria-label="Diagrammzeitraum"><button data-trend-range="1h" type="button" aria-pressed="false">1h</button><button data-trend-range="24h" type="button" aria-pressed="true">24h</button><button data-trend-range="7d" type="button" aria-pressed="false">7T</button><button data-trend-range="30d" type="button" aria-pressed="false">30T</button><button data-trend-range="1y" type="button" aria-pressed="false">1J</button></div></div><div class="trendgrid" id="trends-chain"></div></section><section class="page" id="page-resources" data-page="resources" role="tabpanel" aria-labelledby="tab-resources" hidden><div class="pagehead"><h1>Ressourcen</h1><div class="hint">Auslastung deiner Bitcoin-Node, nicht des gesamten Proxmox-Hosts.</div></div>
+<div class="statwide"><section class="card"><h2>Softwareverteilung</h2><div id="versionGraph" class="composition"></div></section><section class="card"><h2>Verbindungsarten</h2><div id="typeGraph" class="composition"></div></section></div><div class="resource-row"><div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Seit Seitenaufruf</span></div><div class="segmented" aria-label="Diagrammzeitraum"><button data-trend-range="1h" type="button" aria-pressed="false">1h</button><button data-trend-range="24h" type="button" aria-pressed="true">24h</button><button data-trend-range="7d" type="button" aria-pressed="false">7T</button><button data-trend-range="30d" type="button" aria-pressed="false">30T</button><button data-trend-range="1y" type="button" aria-pressed="false">1J</button></div></div><div class="trendgrid" id="trends-peers"></div></section><section class="page" id="page-network" data-page="network" role="tabpanel" aria-labelledby="tab-network" hidden><div class="pagehead"><h1>Netzwerk</h1><div class="hint">Bandbreite, Datenvolumen und die P2P-Dienste deiner Node.</div></div><div class="card"><div class="sectionhead"><h2>Netzwerk</h2><span class="hint">Aktuelle Rate · Node-Traffic</span></div><div class="peerstatgrid"><div><div class="eyebrow">Download</div><div class="big" id="down">—</div></div><div><div class="eyebrow">Upload</div><div class="big" id="up">—</div></div></div><div class="kv"><span>Peers</span><strong id="peers">—</strong></div><div class="kv"><span>Eingehend / ausgehend</span><strong id="directions">—</strong></div><div class="kv"><span>Gesendet seit Node-Start</span><strong id="sent">—</strong></div><div class="kv"><span>Empfangen seit Node-Start</span><strong id="received">—</strong></div><p class="hint">Raten aus den Differenzen der kumulierten Bitcoin-Core-Zähler, nicht der gesamten VM.</p><details open><summary>Eigene Node · P2P-Dienste</summary><div class="kv"><span>P2P-Protokollversion</span><strong id="localProtocol">—</strong></div><div class="kv"><span>Fordert TX-Relay von Peers an</span><strong id="localRelay">—</strong></div><div class="kv"><span>P2P-Netzwerk aktiv</span><strong id="localActive">—</strong></div><div class="versionlist" id="localServices"></div></details></div>
+<div class="resource-row"><div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Seit Seitenaufruf</span></div><div class="segmented" aria-label="Diagrammzeitraum"><button data-trend-range="1h" type="button" aria-pressed="false">1h</button><button data-trend-range="24h" type="button" aria-pressed="true">24h</button><button data-trend-range="7d" type="button" aria-pressed="false">7T</button><button data-trend-range="30d" type="button" aria-pressed="false">30T</button><button data-trend-range="1y" type="button" aria-pressed="false">1J</button></div></div><div class="trendgrid" id="trends-network"></div></section><section class="page" id="page-chain" data-page="chain" role="tabpanel" aria-labelledby="tab-chain" hidden><div class="pagehead"><h1>Blockchain</h1><div class="hint">Validierung, Blockstand und lokaler Speicher.</div></div><div class="card"><h2>Blockchain</h2><div class="kv"><span>Blockhöhe</span><strong id="height">—</strong></div><div class="kv"><span>Letzter Block (Headerzeit)</span><strong id="blockTime">—</strong></div><div class="kv"><span>Mining-Schwierigkeit</span><strong id="difficulty">—</strong></div><div class="kv"><span>Synchronisierung</span><strong id="sync">—</strong></div><div class="kv"><span>Speichermodus</span><strong id="prune">—</strong></div><div class="kv"><span>Block- und Undo-Dateien</span><strong id="disk">—</strong></div><div class="kv"><span>Pruning-Ziel</span><strong id="pruneTarget">—</strong></div><div id="pruneMeter" hidden><div class="space" style="margin-top:14px"><span>Pruning-Auslastung</span><strong id="prunePercent">—</strong></div><div class="bar"><div class="fill" id="prunefill"></div></div></div><div class="kv"><span>Ältester verfügbarer Block</span><strong id="pruneHeight">—</strong></div></div>
+<div class="resource-row"><div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Seit Seitenaufruf</span></div><div class="segmented" aria-label="Diagrammzeitraum"><button data-trend-range="1h" type="button" aria-pressed="false">1h</button><button data-trend-range="24h" type="button" aria-pressed="true">24h</button><button data-trend-range="7d" type="button" aria-pressed="false">7T</button><button data-trend-range="30d" type="button" aria-pressed="false">30T</button><button data-trend-range="1y" type="button" aria-pressed="false">1J</button></div></div><div class="trendgrid" id="trends-chain"></div></section><section class="page" id="page-resources" data-page="resources" role="tabpanel" aria-labelledby="tab-resources" hidden><div class="pagehead"><h1>Ressourcen</h1><div class="hint">Auslastung deiner Bitcoin-Node, nicht des gesamten Proxmox-Hosts.</div></div>
 <section class="card"><div class="sectionhead"><h2>Kapazitätsvergleich</h2><span class="hint">Referenzwerte, keine Änderungen an Bitcoin Core</span></div><div class="refgrid"><label>Download (Mbit/s)<input id="refDown" type="number" min="1" value="1000"></label><label>Upload (Mbit/s)<input id="refUp" type="number" min="1" value="100"></label><label>Peer-Referenz<input id="refPeers" type="number" min="1" value="200"></label></div><div class="usagegrid">
 <div class="usagecard"><div class="eyebrow">Download</div><div class="big" id="usageDown">—</div><div class="hint" id="usageDownRate">—</div><div class="bar"><div class="fill" id="usageDownBar"></div></div><div class="hint" id="usageDownP95">—</div></div><div class="usagecard"><div class="eyebrow">Upload</div><div class="big" id="usageUp">—</div><div class="hint" id="usageUpRate">—</div><div class="bar"><div class="fill" id="usageUpBar"></div></div><div class="hint" id="usageUpP95">—</div></div><div class="usagecard"><div class="eyebrow">Verbindungen</div><div class="big" id="usagePeers">—</div><div class="hint" id="usagePeersRate">—</div><div class="bar"><div class="fill" id="usagePeersBar"></div></div><div class="hint" id="usagePeersP95">—</div></div>
 </div><p class="hint">P95: 95 % der gespeicherten Ratenmessungen liegen auf oder unter diesem Wert. Kurze Spitzen zwischen Messungen sind nicht erfasst. Referenzen werden nur im Browser gespeichert.</p></section>
@@ -57,7 +58,7 @@ h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.8px;margin:0 0 7px;font-weig
 <section class="card"><h2>Upload-Ziel von Core</h2><div class="kv"><span>Konfiguriertes Ziel</span><strong id="uploadTarget">—</strong></div><div class="kv"><span>Ziel erreicht</span><strong id="uploadReached">—</strong></div><div class="kv"><span>Historische Blöcke laut Upload-Ziel</span><strong id="uploadHistory">—</strong></div><div class="kv"><span>Rest im Zeitfenster</span><strong id="uploadLeft">—</strong></div><p class="hint">Das Upload-Ziel ist keine harte Begrenzung der Bandbreite. Pruning schränkt die verfügbaren historischen Blöcke zusätzlich ein.</p></section></div>
 <section class="card"><div class="sectionhead"><h2>Traffic pro Stunde · 24 h</h2><span class="hint" id="hourScale">—</span></div><div class="legend"><span><i class="uploadkey"></i>Gesendet</span><span><i class="downloadkey"></i>Empfangen</span><span>Schraffiert: keine Messung</span></div><div id="hourPlot" class="hourplot" role="img" aria-label="Stündliches Datenvolumen"></div><div id="hourLabels" class="hourlabels"></div><p class="hint">Rollierende 24 Stunden; Minutenintervalle an Stundengrenzen werden anteilig verteilt.</p></section>
 <section class="card"><div class="sectionhead"><div><h2>Wofür wird Bandbreite genutzt?</h2><div class="hint" id="msgCoverage">Warte auf zwei Peer-Messungen.</div></div><span class="hint">24 h · aggregiert</span></div><div id="msgBars" class="messagebars"></div><div class="legend"><span><i class="uploadkey"></i>Gesendet</span><span><i class="downloadkey"></i>Empfangen</span></div><p class="hint">Nur bei zwei Messungen durchgehend beobachtete Peers. Kurzlebige oder getrennte Verbindungen und Protokoll-Overhead können fehlen; diese Teilmengen sind nicht der gesamte Node-Traffic.</p><details><summary>Nachrichtentypen · letztes Messintervall</summary><div id="msgNowNote" class="hint">Warte auf Messdaten</div><div class="tablewrap"><table><thead><tr><th>Nachricht</th><th>Gesendet</th><th>Empfangen</th></tr></thead><tbody id="msgNow"></tbody></table></div></details></section>
-<div class="resource-row"><div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Live</span></div><div class="segmented" aria-label="Diagrammzeitraum"><button data-trend-range="1h" type="button" aria-pressed="false">1h</button><button data-trend-range="24h" type="button" aria-pressed="true">24h</button><button data-trend-range="7d" type="button" aria-pressed="false">7T</button><button data-trend-range="30d" type="button" aria-pressed="false">30T</button><button data-trend-range="1y" type="button" aria-pressed="false">1J</button></div></div><div class="trendgrid" id="trends-resources"></div></section><section class="page" id="page-history" data-page="history" role="tabpanel" aria-labelledby="tab-history" hidden><div class="pagehead"><h1>Verlauf</h1><div class="hint">Alle gespeicherten Messreihen frei auswählen.</div></div><section class="card chartcard">
+</section><section class="page" id="page-history" data-page="history" role="tabpanel" aria-labelledby="tab-history" hidden><div class="pagehead"><h1>Verlauf</h1><div class="hint">Alle gespeicherten Messreihen frei auswählen.</div></div><section class="card chartcard">
 <div class="charttop"><div><h2>Verlauf</h2><div class="hint">Historische Messwerte aus SQLite und der aktuelle Verlauf</div></div>
 <div class="chartcontrols"><select id="metric" class="select" aria-label="Statistik">
 <optgroup label="Mempool"><option value="transactions">Transaktionen</option><option value="vbytes">Virtuelle Größe (MvB)</option><option value="blocks_waiting">Blockäquivalente</option><option value="memory_mb">RAM-Nutzung (MB)</option><option value="mempool_pct">RAM-Auslastung (%)</option><option value="avg_tx_vb">Ø Transaktionsgröße (vB)</option></optgroup>
@@ -67,7 +68,7 @@ h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.8px;margin:0 0 7px;font-weig
 <optgroup label="Peer-Gebührenfilter"><option value="peer_filter_low">Peers ≤ eigenes Relay-Minimum</option><option value="peer_filter_high">Peers &gt; eigenes Relay-Minimum</option><option value="peer_filter_none">Peers ohne positiven Filter</option><option value="peer_relay_off">Peers ohne TX-Relay</option><option value="peer_filter_unknown">Peers: Filter unbekannt</option><option value="peer_relay_on">Peers mit TX-Relay</option><option value="peer_filter_median">Median Peer-Gebührenfilter (sat/vB)</option></optgroup>
 <optgroup label="Blockchain &amp; Kurs"><option value="height">Blockhöhe</option><option value="prune_height">Ältester Block</option><option value="verification_pct">Synchronisierung (%)</option><option value="difficulty">Mining-Schwierigkeit</option><option value="block_age_min">Alter des letzten Blocks (min)</option><option value="prune_gb">Blockdateien (GB)</option><option value="prune_target_gb">Pruning-Ziel (GB)</option><option value="prune_utilization">Pruning-Auslastung (%)</option><option value="btc_eur">BTC/EUR</option></optgroup>
 </select><div class="segmented" aria-label="Zeitraum"><button data-range="1h" aria-pressed="true" type="button">1h</button><button data-range="24h" aria-pressed="false" type="button">24h</button><button data-range="7d" aria-pressed="false" type="button">7T</button><button data-range="30d" aria-pressed="false" type="button">30T</button><button data-range="1y" aria-pressed="false" type="button">1J</button></div></div></div>
-<div class="legend"><span><i class="pastkey"></i>Historisch (SQLite)</span><span><i class="livekey"></i>Live (letzte Stunde)</span></div>
+<details id="dateDetails"><summary>Genauen Zeitraum auswählen</summary><div class="datecontrols"><label>Von<input type="datetime-local" id="dateFrom" step="60"></label><label>Bis<input type="datetime-local" id="dateTo" step="60"></label><button type="button" id="dateApply">Anzeigen</button><button type="button" id="dateReset">Zeitraum zurücksetzen</button></div><div class="hint" id="dateError"></div></details><div class="legend"><span><i class="pastkey"></i>Historisch (SQLite)</span><span><i class="livekey"></i>Seit Seitenaufruf</span></div>
 <div class="chartwrap" id="chartwrap"><div class="empty" id="empty">Der Verlauf wird aus echten Messwerten aufgebaut.</div><svg id="chart" role="img" aria-label="Zeitverlauf der ausgewählten Statistik" hidden></svg></div>
 <div class="chartbottom"><div id="chartreadout" class="chartreadout"></div><div id="chartnote" class="hint"></div></div>
 <div class="hint" id="dbstatus">SQLite-Historie wird geladen …</div>
@@ -87,6 +88,10 @@ const duration=m=>!valid(m)?"—":m<60?fmt(m,1)+" min":m<1440?fmt(m/60,1)+" h":f
 const dataSize=b=>!valid(b)?"—":b>=1e9?unit(b/1e9,"GB",2):b>=1e6?unit(b/1e6,"MB",1):unit(b/1e3,"kB",1);
 const compact=v=>new Intl.NumberFormat("de-DE",{notation:"compact",maximumFractionDigits:2}).format(v);
 const secondsByRange={"1h":3600,"24h":86400,"7d":604800,"30d":2592000,"1y":31536000};
+let sessionStart=Math.floor(Date.now()/1000),smoothing=0,customWindow=null;
+const smoothingOptions=[0,60,120,300,900,3600];
+try{const saved=Number(localStorage.getItem("nodeblick-smoothing"));if(smoothingOptions.includes(saved))smoothing=saved;}catch(e){}
+$("smoothing").value=String(smoothing);
 let history=[],past=null,metric="transactions",period="1h",lastSnapshot=null,market=null,extras={},chartPoints=[],requestID=0,lastHistoryLoad=0;
 function renderMarket(value){
  market=value||null;
@@ -208,11 +213,11 @@ function renderPeers(section,summary){
  }
 }
 const metricValue=v=>metric==="vbytes"?v/1e6:v;
-function valText(v){
+function valText(v,axis=false){
  if(!valid(v))return "—";
- if(metric==="difficulty")return compact(v);
+ if(metric==="difficulty")return axis?compact(v):fmt(v,2);
  if(metric==="btc_eur")return eur(v);
- const decimals=metric==="fees_btc"?6:metric.startsWith("fee")||["min_fee","relay_fee","incremental_fee","average_fee","peer_filter_median"].includes(metric)?3:2;
+ const decimals=metric==="fees_btc"?8:metric.startsWith("fee")||["min_fee","relay_fee","incremental_fee","average_fee","peer_filter_median"].includes(metric)?(axis?3:6):(axis?2:4);
  return fmt(v,decimals);
 }
 function tickTime(t,span){
@@ -233,17 +238,56 @@ function chartBounds(points,from,to){
  if(end-start<60)end=Math.min(to,start+60);
  return {start,end,zoomed:true};
 }
+function pointSeries(key,cached,from,to){
+ const byTime=new Map();
+ for(const p of cached?.points||[])if(valid(p.ts)&&valid(p.value)&&p.ts>=from&&p.ts<=to)byTime.set(p.ts,{...p,db:true});
+ // In raw view include the recent RAM buffer; DB data older than the buffer stays in view.
+ // Smoothing is calculated over all actual SQLite samples on the server, not over a reduced graph.
+ if(smoothing===0){
+   let missing=false;
+   for(const p of history){
+     const ts=p.ts??Date.parse(p.time)/1000;
+     if(!valid(ts)||ts<from||ts>to)continue;
+     if(!valid(p[key])){missing=true;continue;}
+     const previous=byTime.get(ts);
+     byTime.set(ts,{...previous,ts,value:p[key],gap:!!previous?.gap||missing});
+     missing=false;
+   }
+ }
+ const all=[...byTime.values()].sort((a,b)=>a.ts-b.ts).map(p=>({...p,live:p.ts>sessionStart}));
+ return {all,old:all.filter(p=>!p.live),live:all.filter(p=>p.live)};
+}
+function canJoin(a,b,cached){
+ if(!a||!b||b.gap)return false;
+ return a.db&&b.db&&(cached?.overview||smoothing>0)||b.ts-a.ts<=180;
+}
+function seriesNote(cached,all){
+ if(cached?.error)return cached.error;
+ if(!all.length)return "Warte auf Messwerte";
+ const label=smoothing?"Mittelwerte je "+duration(smoothing/60):"Originalmesswerte";
+ const reduced=cached?.overview?" · Übersicht: Min/Max + erster/letzter Wert je Zeitfenster · im Verlauf Zeitraum verkleinern":"";
+ return label+reduced+" · "+fmt(all.length)+" Messpunkte angezeigt";
+}
+function historyBounds(now){
+ return customWindow?{from:customWindow.start,to:customWindow.end}:{from:now-secondsByRange[period],to:now};
+}
+function historyUrl(range,key,bounds=null){
+ return "/api/history?range="+encodeURIComponent(range)+"&metric="+encodeURIComponent(key)+"&smooth="+smoothing+"&session="+sessionStart+(bounds?"&start="+bounds.start+"&end="+bounds.end:"");
+}
+function nearestPoint(all,at){
+ let lo=0,hi=all.length-1;
+ while(lo<hi){const mid=(lo+hi)>>1;if(all[mid].ts<at)lo=mid+1;else hi=mid;}
+ return lo>0&&Math.abs(all[lo-1].ts-at)<Math.abs(all[lo].ts-at)?all[lo-1]:all[lo];
+}
 function chart(){
- const now=Math.floor(Date.now()/1000),from=now-secondsByRange[period];
- const live=history.map(x=>({ts:x.ts??Date.parse(x.time)/1000,value:x[metric],live:true})).filter(x=>valid(x.ts)&&valid(x.value)&&x.ts>=from&&x.ts<=now&&x.ts>=now-3600).map(x=>({...x,value:metricValue(x.value)})).sort((a,b)=>a.ts-b.ts);
- const boundary=live[0]?.ts??now;
- const historic=(past?.points||[]).filter(x=>valid(x.value)&&x.ts>=from&&x.ts<boundary&&x.ts<=now).map(x=>({...x,value:metricValue(x.value),live:false})).sort((a,b)=>a.ts-b.ts);
- const all=[...historic,...live].sort((a,b)=>a.ts-b.ts);chartPoints=all;
+ const now=Math.floor(Date.now()/1000),{from,to}=historyBounds(now);
+ const series=pointSeries(metric,past,from,to),convert=p=>({...p,value:metricValue(p.value)});
+ const historic=series.old.map(convert),live=series.live.map(convert),all=series.all.map(convert);chartPoints=all;
  const svg=$("chart"),empty=$("empty");
  // SVGElement has no HTMLElement.hidden property. Reflect the attribute explicitly.
  svg.toggleAttribute("hidden",all.length===0);empty.hidden=all.length>0;
- const {start,end,zoomed}=chartBounds(all,from,now);
- const historyNote=past?.error||((past?.resolution||0)>60?"Historie: Ø je "+duration(past.resolution/60):"Historie: 1-Minuten-Messwerte");
+ const {start,end,zoomed}=customWindow?{start:from,end:to,zoomed:false}:chartBounds(all,from,to);
+ const historyNote=seriesNote(past,all);
  const detail=all.length===1?"1 Messpunkt · ":zoomed?"Zeitachse an Messwerte angepasst · ":"";
  $("chartnote").textContent=detail+historyNote;
  if(!all.length){$("chartreadout").textContent="Noch keine Messwerte";return;}
@@ -254,20 +298,20 @@ function chart(){
  const low=Math.max(0,min-spread),high=max+spread>low?max+spread:low+1;
  const px=ts=>l+(ts-start)/(end-start)*(w-l-r),py=v=>t+(high-v)/(high-low)*(h-t-b);
  let markup="";
- for(let i=0;i<5;i++){const y=t+i*(h-t-b)/4,v=high-(high-low)*i/4;markup+='<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" stroke="#2b3038"/><text x="'+(l-7)+'" y="'+(y+4)+'" text-anchor="end" fill="#a0a9b5" font-size="11">'+(Math.abs(v)>=10000?compact(v):valText(v).replace(" €",""))+'</text>';}
+ for(let i=0;i<5;i++){const y=t+i*(h-t-b)/4,v=high-(high-low)*i/4;markup+='<line x1="'+l+'" y1="'+y+'" x2="'+(w-r)+'" y2="'+y+'" stroke="#2b3038"/><text x="'+(l-7)+'" y="'+(y+4)+'" text-anchor="end" fill="#a0a9b5" font-size="11">'+(Math.abs(v)>=10000?compact(v):valText(v,true).replace(" €",""))+'</text>';}
  for(let i=0;i<=(w<420?2:4);i++){const n=w<420?2:4,ts=start+i*(end-start)/n,x=px(ts);markup+='<text x="'+x+'" y="'+(h-5)+'" text-anchor="'+(i===0?"start":i===n?"end":"middle")+'" fill="#a0a9b5" font-size="11">'+tickTime(ts,end-start)+'</text>';}
- function series(points,color,gap){
+ function drawSeries(points,color){
    if(!points.length)return;
    let path="",previous=null;
-   for(const p of points){const x=px(p.ts),y=py(p.value),separate=!previous||p.ts-previous.ts>gap;path+=(separate?"M":"L")+x.toFixed(2)+" "+y.toFixed(2)+" ";
+   for(const p of points){const x=px(p.ts),y=py(p.value),separate=!canJoin(previous,p,past);path+=(separate?"M":"L")+x.toFixed(2)+" "+y.toFixed(2)+" ";
      if(separate||points.length<20)markup+='<circle cx="'+x+'" cy="'+y+'" r="'+(points.length===1?4:2.3)+'" fill="'+color+'"/>';
      previous=p;
    }
    markup+='<path d="'+path+'" stroke="'+color+'" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
  }
- series(historic,"#a6a2ff",Math.max(180,(past?.resolution||60)*2.5));
- series(live,"#f7a94d",90);
- if(historic.length&&live.length&&live[0].ts-historic.at(-1).ts<=Math.max(90,(past?.resolution||60)*1.5)){
+ drawSeries(historic,"#a6a2ff");
+ drawSeries(live,"#f7a94d");
+ if(historic.length&&live.length&&canJoin(historic.at(-1),live[0],past)){
    const a=historic.at(-1),q=live[0];markup+='<path d="M'+px(a.ts)+' '+py(a.value)+' L'+px(q.ts)+' '+py(q.value)+'" stroke="#a6a2ff" stroke-width="1.5" stroke-dasharray="3 4" opacity=".8" fill="none"/>';
  }
  svg.innerHTML=markup;
@@ -276,26 +320,37 @@ function chart(){
 }
 function showPoint(point){
  if(!point)return;
- $("chartreadout").textContent=(point.live?"Live":"Historisch")+" · "+new Date(point.ts*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" · "+valText(point.value);
+ $("chartreadout").textContent=(point.live?"Seit Seitenaufruf":"Historisch")+" · "+new Date(point.ts*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · "+valText(point.value);
 }
 $("chart").addEventListener("pointermove",e=>{
  const plot=$("chart")._plot;if(!plot||!chartPoints.length)return;
  const box=$("chart").getBoundingClientRect(),x=(e.clientX-box.left)*plot.w/box.width;
  const ts=plot.start+(x-plot.l)/(plot.w-plot.l-plot.r)*(plot.end-plot.start);
- let nearest=chartPoints[0];for(const p of chartPoints)if(Math.abs(p.ts-ts)<Math.abs(nearest.ts-ts))nearest=p;showPoint(nearest);
+ showPoint(nearestPoint(chartPoints,ts));
 });
 $("chart").addEventListener("pointerleave",()=>showPoint(chartPoints.at(-1)));
 async function loadHistory(){
  const id=++requestID;lastHistoryLoad=Date.now();
  try{
-   const r=await fetch("/api/history?range="+encodeURIComponent(period)+"&metric="+encodeURIComponent(metric),{cache:"no-store"});
+   const r=await fetch(historyUrl(period,metric,customWindow),{cache:"no-store"});
    if(!r.ok)throw Error();const v=await r.json();if(id!==requestID)return;
    past=v;chart();
  }catch(e){if(id!==requestID)return;past={points:[],error:"Historie momentan nicht erreichbar."};chart();}
 }
 $("metric").addEventListener("change",()=>{metric=$("metric").value;past=null;chart();loadHistory()});
-document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{period=b.dataset.range;document.querySelectorAll("[data-range]").forEach(x=>x.setAttribute("aria-pressed",x===b));past=null;chart();loadHistory()});
-window.addEventListener("resize",chart);
+document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{period=b.dataset.range;customWindow=null;$("dateError").textContent="";document.querySelectorAll("[data-range]").forEach(x=>x.setAttribute("aria-pressed",x===b));past=null;chart();loadHistory()});
+function localDateInput(ts){
+ const d=new Date(ts*1000),local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
+ return local.toISOString().slice(0,16);
+}
+$("dateDetails").addEventListener("toggle",()=>{if(!$("dateDetails").open||customWindow)return;const {from,to}=historyBounds(Math.floor(Date.now()/1000));$("dateFrom").value=localDateInput(from);$("dateTo").value=localDateInput(to);});
+$("dateApply").addEventListener("click",()=>{
+ const now=Math.floor(Date.now()/1000),start=Date.parse($("dateFrom").value)/1000,end=Date.parse($("dateTo").value)/1000;
+ if(!Number.isFinite(start)||!Number.isFinite(end)||start<now-31536000||end>now||end-start<60){$("dateError").textContent="Bitte gültigen Zeitraum innerhalb des letzten Jahres von mindestens einer Minute wählen.";return;}
+ customWindow={start,end};$("dateError").textContent="";document.querySelectorAll("[data-range]").forEach(b=>b.setAttribute("aria-pressed",false));past=null;chart();loadHistory();
+});
+$("dateReset").addEventListener("click",()=>{customWindow=null;$("dateError").textContent="";document.querySelectorAll("[data-range]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.range===period));past=null;chart();loadHistory();});
+window.addEventListener("resize",()=>{if(activeTab==="history")chart();});
 function render(data){
  const s=data.snapshot;extras=data.extra||{};
  $("dot").className="dot "+(data.connected?"online":"offline");$("status").textContent=data.connected?(s?.chain.syncing?"Synchronisierung …":"Node online"):"Node nicht erreichbar";
@@ -339,71 +394,70 @@ function render(data){
 async function refresh(){
  try{const r=await fetch("/api/status",{cache:"no-store"});if(!r.ok)throw Error();render(await r.json());}
  catch(e){if(market){market={...market,stale:true};renderMarket(market)}$("dot").className="dot offline";$("status").textContent="Dashboard getrennt";$("banner").hidden=false;$("banner").textContent="Dashboard nicht erreichbar. Bereits angezeigte Daten sind möglicherweise veraltet.";}
- if(activeTab==="history"){if(Date.now()-lastHistoryLoad>=60000)loadHistory();}else loadTrends();
+ if(activeTab==="history"){if(Date.now()-lastHistoryLoad>=(smoothing?30000:60000))loadHistory();}else loadTrends();
  if(activeTab==="resources")loadResources();
 }
 const trendSpecs={
- fees:[["Schnelle Bestätigung",["fee2","fee6","fee12","average_fee","min_fee"]],["Langsamere Bestätigung",["fee6","fee12","fee2","min_fee"]],["Gebührenverteilung",["fee_bin1","fee_bin2","fee_bin3","fee_bin4","fee_bin5","fee_bin6","fee_bin0"]],["Ø Gebührenrate",["average_fee","min_fee","relay_fee","incremental_fee"]]],
- mempool:[["Mempool-Rückstau",["vbytes","transactions","blocks_waiting"]],["Transaktionen",["transactions","avg_tx_vb"]],["Speicherverbrauch",["mempool_pct","memory_mb"]],["Gebührenvolumen",["fees_btc","average_fee"]]],
- peers:[["Peer-Anzahl",["peers","inbound","outbound"]],["Relay-Gebührenfilter",["peer_filter_high","peer_filter_low","peer_filter_none","peer_filter_median","peer_relay_off","peer_relay_on"]],["Verbindungsqualität",["ping_ms","peer_age_min","version_count"]],["Eingehende Verbindungen",["inbound","outbound","peers"]]],
- network:[["Upload",["up_mbps","down_mbps"]],["Download",["down_mbps","up_mbps"]],["Gesendet seit Node-Start",["sent_gb","received_gb"]],["Empfangen seit Node-Start",["received_gb","sent_gb"]]],
- chain:[["Blockhöhe",["height","prune_height"]],["Blockalter",["block_age_min","verification_pct"]],["Pruning",["prune_utilization","prune_gb","prune_target_gb"]],["Mining-Schwierigkeit",["difficulty","btc_eur"]]],
- resources:[["Upload-Auslastung · Rate",["up_mbps","down_mbps"]],["Download-Auslastung · Rate",["down_mbps","up_mbps"]],["Mempool-Speicher",["mempool_pct","memory_mb"]],["Peer-Anzahl",["peers","inbound","outbound"]]]
+ fees:[["Schnell · sat/vB","fee2"],["Normal · sat/vB","fee6"],["Geduldig · sat/vB","fee12"],["Mittlere Gebührenrate · sat/vB","average_fee"]],
+ mempool:[["Rückstau · MvB","vbytes"],["Transaktionen","transactions"],["RAM-Auslastung · %","mempool_pct"],["Ø Transaktionsgröße · vB","avg_tx_vb"]],
+ peers:[["Peers gesamt","peers"],["Eingehende Peers","inbound"],["Median-Latenz · ms","ping_ms"],["Median Gebührenfilter · sat/vB","peer_filter_median"]],
+ network:[["Upload · Mbit/s","up_mbps"],["Download · Mbit/s","down_mbps"]],
+ chain:[["Blockhöhe","height"],["Blockalter · min","block_age_min"],["Pruning-Auslastung · %","prune_utilization"],["Mining-Schwierigkeit","difficulty"]],
+ resources:[]
 };
 let activeTab="fees",trendRange="24h",resourceData=null,resourceRequest=0,lastResourceLoad=0;
 const trendCards={},trendCache=new Map();
 const el=(tag,cls,value)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(value!=null)a.textContent=value;return a;};
 function metricLabel(key){const option=[...$("metric").options||[]].find(o=>o.value===key);return option?.textContent||key;}
-function trendValue(key,value){if(!valid(value))return "—";const v=key==="vbytes"?value/1e6:value;if(key==="difficulty")return compact(v);if(key==="btc_eur")return eur(v);return Math.abs(v)>=10000?compact(v):fmt(v,key==="fees_btc"?6:key.startsWith("fee")||["min_fee","average_fee","peer_filter_median"].includes(key)?4:2);}
+function trendValue(key,value,axis=false){if(!valid(value))return "—";const v=key==="vbytes"?value/1e6:value;if(key==="difficulty")return axis?compact(v):fmt(v,2);if(key==="btc_eur")return eur(v);return axis&&Math.abs(v)>=10000?compact(v):fmt(v,key==="fees_btc"?8:key.startsWith("fee")||["min_fee","average_fee","peer_filter_median"].includes(key)?6:axis?2:4);}
 function buildTrends(tab){
  if(trendCards[tab])return;
  const root=$("trends-"+tab);if(!root||!trendSpecs[tab])return;
- trendCards[tab]=trendSpecs[tab].map(([title,keys])=>{
-   const card=el("section","card trendcard"),head=el("div","trendhead"),select=el("select","select"),value=el("div","trendvalue","—"),plot=el("div","trendplot"),note=el("div","hint","Warte auf Messwerte"),empty=el("div","empty","Noch keine Messwerte");
-   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("role","img");svg.setAttribute("hidden","");select.setAttribute("aria-label",title+" · Statistik");
-   for(const key of keys){const opt=el("option",null,metricLabel(key));opt.value=key;select.append(opt);}
-   select.value=keys[0];head.append(el("h2",null,title),select);plot.append(empty,svg);card.append(head,value,plot,note);root.append(card);
-   const item={select,value,plot,note,empty,svg,key:keys[0]};
-   select.addEventListener("change",()=>{item.key=select.value;paintTrend(item);loadTrends();});
-   return item;
+ trendCards[tab]=trendSpecs[tab].map(([title,key])=>{
+   const card=el("section","card trendcard"),head=el("div","trendhead"),detail=el("button","detailbutton","Im Verlauf"),value=el("div","trendvalue","—"),plot=el("div","trendplot"),note=el("div","hint","Warte auf Messwerte"),empty=el("div","empty","Noch keine Messwerte");
+   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("role","img");svg.setAttribute("hidden","");detail.setAttribute("type","button");detail.setAttribute("aria-label",title+" im Verlauf öffnen");
+   detail.addEventListener("click",()=>{period=trendRange;metric=key;$("metric").value=metric;customWindow=null;past=null;document.querySelectorAll("[data-range]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.range===period));selectTab("history");});
+   head.append(el("h2",null,title),detail);plot.append(empty,svg);card.append(head,value,plot,note);root.append(card);
+   return {value,plot,note,empty,svg,key};
  });
 }
 function trendPoints(key,cached,now){
- const from=now-secondsByRange[trendRange],live=history.map(x=>({ts:x.ts??Date.parse(x.time)/1000,value:x[key],live:true})).filter(x=>valid(x.ts)&&valid(x.value)&&x.ts>=from&&x.ts<=now&&x.ts>=now-3600).sort((a,b)=>a.ts-b.ts);
- const boundary=live[0]?.ts??now,old=(cached?.points||[]).filter(x=>valid(x.value)&&x.ts>=from&&x.ts<boundary&&x.ts<=now).map(x=>({...x,live:false})).sort((a,b)=>a.ts-b.ts);
- return {old,live,all:[...old,...live],from};
+ const from=now-secondsByRange[trendRange];
+ return {...pointSeries(key,cached,from,now),from};
 }
+function trendCacheKey(range,key){return range+"/"+key+"/"+smoothing;}
 function paintTrend(c){
- const cached=trendCache.get(trendRange+"/"+c.key)?.data,now=Math.floor(Date.now()/1000),{old,live,all,from}=trendPoints(c.key,cached,now);
+ const cached=trendCache.get(trendCacheKey(trendRange,c.key))?.data,now=Math.floor(Date.now()/1000),{old,live,all,from}=trendPoints(c.key,cached,now);
  c.svg.toggleAttribute("hidden",!all.length);c.empty.hidden=!!all.length;c.value.textContent=all.length?trendValue(c.key,all.at(-1).value):"—";
- c.svg.setAttribute("aria-label",metricLabel(c.key)+" · Zeitverlauf");c.note.textContent=cached?.error||(!all.length?"Warte auf Messwerte":all.length===1?"Ein Messpunkt · weitere folgen":(cached?.resolution>60?"Historie: Ø je "+duration(cached.resolution/60):"Historie: 1-Minuten-Messwerte"));
+ c.svg.setAttribute("aria-label",metricLabel(c.key)+" · Zeitverlauf");c.note.textContent=seriesNote(cached,all);
  if(!all.length)return;
  const {start,end,zoomed}=chartBounds(all,from,now),w=Math.max(270,c.plot.clientWidth||480),h=184,l=54,r=10,t=9,b=25;
  c.svg.setAttribute("viewBox","0 0 "+w+" "+h);
  const values=all.map(p=>p.value),min=Math.min(...values),max=Math.max(...values),spread=max>min?(max-min)*.12:Math.max(Math.abs(max)*.06,.0001),lo=Math.max(0,min-spread),hi=Math.max(max+spread,lo+.0001);
  const x=ts=>l+(ts-start)/(end-start)*(w-l-r),y=v=>t+(hi-v)/(hi-lo)*(h-t-b);
  let markup="";
- for(let i=0;i<4;i++){const yy=t+i*(h-t-b)/3,v=hi-i*(hi-lo)/3;markup+='<line x1="'+l+'" y1="'+yy+'" x2="'+(w-r)+'" y2="'+yy+'" stroke="#2b3038"/><text x="'+(l-6)+'" y="'+(yy+4)+'" text-anchor="end" fill="#a0a9b5" font-size="10">'+trendValue(c.key,v)+'</text>';}
+ for(let i=0;i<4;i++){const yy=t+i*(h-t-b)/3,v=hi-i*(hi-lo)/3;markup+='<line x1="'+l+'" y1="'+yy+'" x2="'+(w-r)+'" y2="'+yy+'" stroke="#2b3038"/><text x="'+(l-6)+'" y="'+(yy+4)+'" text-anchor="end" fill="#a0a9b5" font-size="10">'+trendValue(c.key,v,true)+'</text>';}
  for(let i=0;i<=3;i++){const ts=start+i*(end-start)/3;markup+='<text x="'+x(ts)+'" y="'+(h-5)+'" text-anchor="'+(i===0?"start":i===3?"end":"middle")+'" fill="#a0a9b5" font-size="10">'+tickTime(ts,end-start)+'</text>';}
- for(const [points,color,gap] of [[old,"#a6a2ff",Math.max(180,(cached?.resolution||60)*2.5)],[live,"#f7a94d",90]]){
+ for(const [points,color] of [[old,"#a6a2ff"],[live,"#f7a94d"]]){
    let path="",previous=null;
-   for(const p of points){const separate=!previous||p.ts-previous.ts>gap;path+=(separate?"M":"L")+x(p.ts).toFixed(2)+" "+y(p.value).toFixed(2)+" ";if(separate||points.length<16)markup+='<circle cx="'+x(p.ts)+'" cy="'+y(p.value)+'" r="'+(points.length===1?4:2.2)+'" fill="'+color+'"/>';previous=p;}
+   for(const p of points){const separate=!canJoin(previous,p,cached);path+=(separate?"M":"L")+x(p.ts).toFixed(2)+" "+y(p.value).toFixed(2)+" ";if(separate||points.length<16)markup+='<circle cx="'+x(p.ts)+'" cy="'+y(p.value)+'" r="'+(points.length===1?4:2.2)+'" fill="'+color+'"/>';previous=p;}
    if(path)markup+='<path d="'+path+'" stroke="'+color+'" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
  }
+ if(old.length&&live.length&&canJoin(old.at(-1),live[0],cached)){const a=old.at(-1),b=live[0];markup+='<path d="M'+x(a.ts)+' '+y(a.value)+' L'+x(b.ts)+' '+y(b.value)+'" stroke="#a6a2ff" stroke-width="1.5" stroke-dasharray="3 4" fill="none"/>';}
  c.svg.innerHTML=markup;
  if(zoomed&&all.length>1)c.note.textContent+=" · Zeitachse an Messwerte angepasst";
- const latest=all.at(-1);c.note.textContent+=(c.note.textContent?" · ":"")+(latest.live?"Live":"Historisch")+" "+tickTime(latest.ts,end-start);
- c.svg.onpointermove=e=>{const box=c.svg.getBoundingClientRect(),at=start+((e.clientX-box.left)*w/box.width-l)/(w-l-r)*(end-start);let near=all[0];for(const p of all)if(Math.abs(p.ts-at)<Math.abs(near.ts-at))near=p;c.value.textContent=trendValue(c.key,near.value);c.note.textContent=(near.live?"Live":"Historisch")+" · "+new Date(near.ts*1000).toLocaleString("de-DE");};
+ const latest=all.at(-1);c.note.textContent+=(c.note.textContent?" · ":"")+(latest.live?"Seit Seitenaufruf":"Historisch")+" "+tickTime(latest.ts,end-start);
+ c.svg.onpointermove=e=>{const box=c.svg.getBoundingClientRect(),at=start+((e.clientX-box.left)*w/box.width-l)/(w-l-r)*(end-start);const near=nearestPoint(all,at);c.value.textContent=trendValue(c.key,near.value);c.note.textContent=(near.live?"Seit Seitenaufruf":"Historisch")+" · "+new Date(near.ts*1000).toLocaleString("de-DE");};
  c.svg.onpointerleave=()=>paintTrend(c);
 }
 function paintTrends(){for(const c of trendCards[activeTab]||[])paintTrend(c);}
 async function loadTrends(){
- const tab=activeTab,range=trendRange;
+ const tab=activeTab,range=trendRange,mode=smoothing;
  for(const c of trendCards[tab]||[]){
-   const key=c.key,id=range+"/"+key,existing=trendCache.get(id);
-   if(existing&&(existing.pending||Date.now()-existing.time<60000))continue;
+   const key=c.key,id=trendCacheKey(range,key),existing=trendCache.get(id);
+   if(existing&&(existing.pending||Date.now()-existing.time<(smoothing?30000:60000)))continue;
    const entry={time:Date.now(),data:existing?.data,pending:true};trendCache.set(id,entry);
-   fetch("/api/history?range="+range+"&metric="+key,{cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{entry.data=data;}).catch(()=>{entry.data={points:[],error:"Historie momentan nicht erreichbar."};}).finally(()=>{entry.pending=false;if(activeTab===tab&&trendRange===range)paintTrends();});
+   fetch(historyUrl(range,key),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{entry.data=data;}).catch(()=>{entry.data={points:[],error:"Historie momentan nicht erreichbar."};}).finally(()=>{entry.pending=false;if(activeTab===tab&&trendRange===range&&smoothing===mode){for(const item of trendCards[tab]||[])if(item.key===key)paintTrend(item);}});
  }
 }
 function selectTab(tab){
@@ -463,6 +517,12 @@ async function loadResources(){
  try{const r=await fetch("/api/resources",{cache:"no-store"});if(!r.ok)throw Error();const v=await r.json();if(request===resourceRequest){resourceData=v;renderResources();}}catch(e){if(request===resourceRequest){resourceData={error:"Ressourcenhistorie momentan nicht erreichbar."};renderResources();}}
 }
 window.addEventListener("resize",paintTrends);
+$("smoothing").addEventListener("change",()=>{
+ const mode=Number($("smoothing").value);if(!smoothingOptions.includes(mode))return;
+ smoothing=mode;try{localStorage.setItem("nodeblick-smoothing",String(mode));}catch(e){}
+ past=null;requestID++;trendCache.clear();
+ if(activeTab==="history"){chart();loadHistory();}else{paintTrends();loadTrends();}
+});
 buildTrends("fees");loadTrends();
 
 refresh();setInterval(refresh,15000);

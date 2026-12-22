@@ -16,12 +16,12 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlsplit, parse_qs
 
 from extra import ExtraStats, number, peer_relay_summary
-from historydb import HistoryDB, METRICS, RANGES, INTERVAL as DB_INTERVAL
+from historydb import HistoryDB, METRICS, RANGES, SMOOTHINGS, history_window, INTERVAL
 
 TARGETS = (2, 6, 12)
 METHODS = ("getblockchaininfo", "getmempoolinfo", "getnetworkinfo", "getnettotals")
 POLL = 15
-HISTORY_INTERVAL = 30
+HISTORY_INTERVAL = INTERVAL
 DB_PATH = "/var/lib/nodeblick/history.sqlite3"
 PRICE_INTERVAL = 60
 PRICE_URL = "https://api.kraken.com/0/public/Ticker?pair=XBTEUR"
@@ -207,9 +207,8 @@ class State:
         self.lock = threading.Lock()
         self.latest = None
         self.error = "Warte auf erste Abfrage."
-        self.history = collections.deque(maxlen=121)
+        self.history = collections.deque(maxlen=3600//HISTORY_INTERVAL+1)
         self.last_sample = 0
-        self.last_db_sample = 0
         self.last_traffic = None
 
     def rates(self, data):
@@ -249,15 +248,16 @@ class State:
         timestamp = int(time.time())
         point = aggregate(data, self.price.response(), extra, timestamp)
         mono = time.monotonic()
+        sampled = False
         with self.lock:
             self.latest, self.error = data, None
-            if mono - self.last_sample >= HISTORY_INTERVAL or not self.history:
+            if mono - self.last_sample >= HISTORY_INTERVAL - 0.5 or not self.history:
                 # Missing samples are not fabricated; break gaps in graphs.
                 self.history.append(point)
                 self.last_sample = mono
-        if self.database and (mono - self.last_db_sample >= DB_INTERVAL or not self.last_db_sample):
+                sampled = True
+        if self.database and sampled:
             self.database.write(point)
-            self.last_db_sample = mono
 
     def loop(self):
         while True:
@@ -278,16 +278,14 @@ class State:
         result["database"] = self.database.status() if self.database else {"available": False, "error": "Historie nicht eingerichtet."}
         return result
 
-    def historical(self, period, metric):
-        with self.lock:
-            cutoff = int(time.time()) - 3600
-            first = next((p["ts"] for p in self.history if p.get("ts", 0) >= cutoff), None)
+    def historical(self, period, metric, **kwargs):
         if self.database:
-            return self.database.query(period, metric, before=first)
-        seconds, resolution = RANGES[period]
+            return self.database.query(period, metric, **kwargs)
         now = int(time.time())
-        return {"points": [], "resolution": resolution, "start": now-seconds, "end": now,
-                "metric": metric, "period": period, "error": "Historie nicht eingerichtet."}
+        start, end = history_window(period, now, kwargs.get("start"), kwargs.get("end"))
+        return {"points": [], "resolution": kwargs.get("smooth", 0), "start": start, "end": end,
+                "metric": metric, "period": period, "error": "Historie nicht eingerichtet.",
+                "overview": False, "raw_count": 0, "smooth": kwargs.get("smooth", 0)}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -319,10 +317,17 @@ class Handler(BaseHTTPRequestHandler):
             params = parse_qs(parsed.query)
             period = params.get("range", ["24h"])[0]
             metric = params.get("metric", ["transactions"])[0]
-            if period not in RANGES or metric not in METRICS:
+            try:
+                smooth = int(params.get("smooth", ["0"])[0])
+                start = int(params["start"][0]) if "start" in params else None
+                end = int(params["end"][0]) if "end" in params else None
+                session = int(params["session"][0]) if "session" in params else None
+                if period not in RANGES or metric not in METRICS or smooth not in SMOOTHINGS:
+                    raise ValueError("Invalid history query")
+                payload = self.server.state.historical(period, metric, start=start, end=end, smooth=smooth, session=session)
+            except (ValueError, KeyError, OverflowError):
                 self.send_content(b'{"error":"Ungueltige Auswahl"}', "application/json", 400)
             else:
-                payload = self.server.state.historical(period, metric)
                 self.send_content(json.dumps(payload, allow_nan=False).encode(), "application/json")
         elif path == "/health":
             ok = self.server.state.response()["connected"]

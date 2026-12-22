@@ -10,9 +10,81 @@ LOG = logging.getLogger("nodeblick")
 # The 900 MiB database cap leaves room for small SQLite rollback journals.
 CAP_BYTES = 900 * 1024**2
 RETENTION_SECONDS = 365 * 86400
-INTERVAL = 60
-RANGES = {"1h": (3600, 60), "24h": (86400, 300), "7d": (7 * 86400, 1800),
-          "30d": (30 * 86400, 7200), "1y": (365 * 86400, 86400)}
+INTERVAL = 30
+RANGES = {key: (seconds, INTERVAL) for key, seconds in
+          (("1h", 3600), ("24h", 86400), ("7d", 7*86400), ("30d", 30*86400), ("1y", RETENTION_SECONDS))}
+SMOOTHINGS = (0, 60, 120, 300, 900, 3600)
+MAX_RAW_POINTS = 25000
+OVERVIEW_BUCKETS = 1800
+GAP_SECONDS = 180
+
+def history_window(period, now, start=None, end=None):
+    if (start is None) != (end is None):
+        raise ValueError("Both timestamps are required")
+    if start is None:
+        return now-RANGES[period][0], now
+    if not now-RETENTION_SECONDS <= start < end <= now or end-start < 60:
+        raise ValueError("Invalid history interval")
+    return start, end
+
+
+def actual_samples(rows):
+    """Keep actual timestamps, and identify gaps, including missing metric values."""
+    previous = None
+    segment = 0
+    missing = False
+    for ts, val in rows:
+        if val is None:
+            missing = True
+            continue
+        if previous is not None and (missing or ts-previous > GAP_SECONDS):
+            segment += 1
+        yield ts, val, segment
+        previous, missing = ts, False
+
+
+def smoothed_samples(rows, seconds, session):
+    """Optional time-bucket mean; never mix sessions or bridge missing observations."""
+    old_key = None
+    count, total = 0, 0
+    last = None
+    for ts, value, segment in rows:
+        key = (ts//seconds, segment, ts > session)
+        if key != old_key and count:
+            yield last[0], total/count, last[2]
+            count, total = 0, 0
+        count += 1
+        total += value
+        old_key, last = key, (ts, value, segment)
+    if count:
+        yield last[0], total/count, last[2]
+
+
+def overview_samples(rows, start, bucket, session):
+    """Bound wide views with actual first/last/min/max points, not any average.
+    Preserve the original value/timestamp and segment of each selected point.
+    """
+    old_key = None
+    first = last = minimum = maximum = None
+    def emit():
+        return sorted({p[0]: p for p in (first, last, minimum, maximum)}.values())
+    for row in rows:
+        key = ((row[0]-start)//bucket, row[0] > session)
+        if key != old_key:
+            if first is not None:
+                yield from emit()
+            first = last = minimum = maximum = row
+            old_key = key
+        else:
+            last = row
+            if row[1] < minimum[1]:
+                minimum = row
+            if row[1] > maximum[1]:
+                maximum = row
+    if first is not None:
+        yield from emit()
+
+
 METRICS = (
     "transactions", "vbytes", "memory_mb", "min_fee", "relay_fee", "average_fee",
     "fee2", "fee6", "fee12", "fees_btc", "blocks_waiting", "avg_tx_vb",
@@ -162,26 +234,38 @@ class HistoryDB:
             result["error"] = "Ressourcenhistorie momentan nicht lesbar."
         return result
 
-    def query(self, period, metric, before=None):
-        seconds, resolution = RANGES[period]
-        if metric not in METRICS:
-            raise ValueError("Unknown metric")
+    def query(self, period, metric, before=None, *, start=None, end=None, smooth=0, session=None):
+        if metric not in METRICS or period not in RANGES or smooth not in SMOOTHINGS:
+            raise ValueError("Unknown metric, range or smoothing")
         now = int(time.time())
-        start = now - seconds
-        until = min(now, int(before)) if before is not None else now
-        result = {"points": [], "resolution": resolution, "start": start, "end": now,
-                  "metric": metric, "period": period, "error": self.error}
-        if not self.available or until <= start:
+        start, end = history_window(period, now, start, end)
+        until = min(end, int(before)-1) if before is not None else end
+        session = now+1 if session is None else int(session)
+        result = {"points": [], "resolution": smooth, "start": start, "end": end,
+                  "metric": metric, "period": period, "error": self.error, "raw_count": 0,
+                  "overview": False, "overview_window": 0, "smooth": smooth}
+        if not self.available or until < start:
             return result
         try:
             with self.connect() as db:
                 # The metric name is validated against a fixed allow-list; bound params for everything else.
-                rows = db.execute(
-                    f"SELECT MAX(ts), AVG({metric}) FROM samples WHERE ts >= ? AND ts < ? AND {metric} IS NOT NULL "
-                    "GROUP BY (ts / ?) ORDER BY 1",
-                    (start, until, resolution),
-                )
-                result["points"] = [{"ts": ts, "value": value} for ts, value in rows]
+                count = db.execute(f"SELECT COUNT({metric}) FROM samples WHERE ts BETWEEN ? AND ?", (start, until)).fetchone()[0]
+                result["raw_count"] = count
+                rows = db.execute(f"SELECT ts,{metric} FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts", (start, until))
+                points = actual_samples(rows)
+                if smooth:
+                    points = smoothed_samples(points, smooth, session)
+                if count > MAX_RAW_POINTS and (not smooth or (until-start)/smooth > MAX_RAW_POINTS):
+                    bucket = max(INTERVAL, math.ceil((until-start+1)/OVERVIEW_BUCKETS))
+                    result["overview"], result["overview_window"] = True, bucket
+                    points = overview_samples(points, start, bucket, session)
+                previous_segment = None
+                for ts, value, segment in points:
+                    point = {"ts": ts, "value": value}
+                    if previous_segment is not None and segment != previous_segment:
+                        point["gap"] = True
+                    result["points"].append(point)
+                    previous_segment = segment
         except (sqlite3.Error, OSError):
             result["error"] = "Historie momentan nicht lesbar."
         return result
