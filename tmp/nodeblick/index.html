@@ -53,11 +53,11 @@ h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.8px;margin:0 0 7px;font-weig
 </section>
 <section class="detailgrid">
 <div class="card"><h2>Blockchain</h2><div class="kv"><span>Blockhöhe</span><strong id="height">—</strong></div><div class="kv"><span>Letzter Block (Headerzeit)</span><strong id="blockTime">—</strong></div><div class="kv"><span>Mining-Schwierigkeit</span><strong id="difficulty">—</strong></div><div class="kv"><span>Synchronisierung</span><strong id="sync">—</strong></div><div class="kv"><span>Speichermodus</span><strong id="prune">—</strong></div><div class="kv"><span>Block- und Undo-Dateien</span><strong id="disk">—</strong></div><div class="kv"><span>Pruning-Ziel</span><strong id="pruneTarget">—</strong></div><div id="pruneMeter" hidden><div class="space" style="margin-top:14px"><span>Pruning-Auslastung</span><strong id="prunePercent">—</strong></div><div class="bar"><div class="fill" id="prunefill"></div></div></div><div class="kv"><span>Ältester verfügbarer Block</span><strong id="pruneHeight">—</strong></div></div>
-<div class="card"><div class="sectionhead"><h2>Netzwerk</h2><span class="hint">Aktuelle Rate · Node-Traffic</span></div><div class="peerstatgrid"><div><div class="eyebrow">Download</div><div class="big" id="down">—</div></div><div><div class="eyebrow">Upload</div><div class="big" id="up">—</div></div></div><div class="kv"><span>Peers</span><strong id="peers">—</strong></div><div class="kv"><span>Eingehend / ausgehend</span><strong id="directions">—</strong></div><div class="kv"><span>Gesendet seit Node-Start</span><strong id="sent">—</strong></div><div class="kv"><span>Empfangen seit Node-Start</span><strong id="received">—</strong></div><p class="hint">Raten aus den Differenzen der kumulierten Bitcoin-Core-Zähler, nicht der gesamten VM.</p></div>
+<div class="card"><div class="sectionhead"><h2>Netzwerk</h2><span class="hint">Aktuelle Rate · Node-Traffic</span></div><div class="peerstatgrid"><div><div class="eyebrow">Download</div><div class="big" id="down">—</div></div><div><div class="eyebrow">Upload</div><div class="big" id="up">—</div></div></div><div class="kv"><span>Peers</span><strong id="peers">—</strong></div><div class="kv"><span>Eingehend / ausgehend</span><strong id="directions">—</strong></div><div class="kv"><span>Gesendet seit Node-Start</span><strong id="sent">—</strong></div><div class="kv"><span>Empfangen seit Node-Start</span><strong id="received">—</strong></div><p class="hint">Raten aus den Differenzen der kumulierten Bitcoin-Core-Zähler, nicht der gesamten VM.</p><details open><summary>Eigene Node · P2P-Dienste</summary><div class="kv"><span>P2P-Protokollversion</span><strong id="localProtocol">—</strong></div><div class="kv"><span>Fordert TX-Relay von Peers an</span><strong id="localRelay">—</strong></div><div class="kv"><span>P2P-Netzwerk aktiv</span><strong id="localActive">—</strong></div><div class="versionlist" id="localServices"></div></details></div>
 </section>
 <section class="card peercard"><div class="sectionhead"><div><h2>Peer-Statistiken</h2><div class="hint">Aktuell verbundene Nodes</div></div><span class="hint" id="peerStatus">Warte auf Detaildaten</span></div>
 <div id="peerEmpty" class="hint">Warte auf Detaildaten …</div>
-<div id="peerBody" hidden><div class="peerstatgrid"><div><div class="eyebrow">Median-Latenz</div><div class="big" id="peerPing">—</div></div><div><div class="eyebrow">Ø Verbindungsdauer</div><div class="big" id="peerAge">—</div></div><div><div class="eyebrow">Softwareversionen</div><div class="big" id="peerVersions">—</div></div></div><div id="versionList" class="versionlist"></div>
+<div id="peerBody" hidden><div class="peerstatgrid"><div><div class="eyebrow">Median-Latenz</div><div class="big" id="peerPing">—</div></div><div><div class="eyebrow">Ø Verbindungsdauer</div><div class="big" id="peerAge">—</div></div><div><div class="eyebrow">Softwareversionen</div><div class="big" id="peerVersions">—</div></div></div><div id="versionList" class="versionlist"></div><div class="hint">Verbindungsarten aus Sicht deiner Node</div><div id="connectionMix" class="versionlist"></div>
 <div class="relaypanel" id="relayPanel" hidden><div class="relayhead"><div><h3>Gebührenfilter der Peers</h3><div class="hint" id="relayComparison">Vergleich mit eigenem Relay-Minimum</div></div><div class="hint" id="peerFilterMedian">—</div></div>
 <div class="relaysummary" id="relaySummary"></div><div class="relaybar" id="relayBar" aria-label="Verteilung der Peer-Gebührenfilter"></div>
 <p class="hint" style="margin:10px 0 0">Ein Filter zeigt die angekündigte Mindestgebühr für TX-Ankündigungen. Er garantiert keine Annahme einer Transaktion. Null bedeutet keinen positiven Filter. TX-Relay bezeichnet die Weiterleitung von unserer Node zum Peer; Verbindungen ohne TX-Relay werden separat gezählt.</p></div>
@@ -166,6 +166,13 @@ function renderPeers(section,summary){
    const pill=document.createElement("span");pill.className="versionpill";pill.textContent=version;
    const strong=document.createElement("strong");strong.textContent=fmt(count);pill.append(strong);versionList.append(pill);
  }
+ const types=new Map();
+ for(const p of detail.peers){const type=p.connection_type||"—";types.set(type,(types.get(type)||0)+1);}
+ const mix=$("connectionMix");mix.replaceChildren();
+ for(const [type,count] of [...types.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))){
+   const pill=document.createElement("span");pill.className="versionpill";pill.textContent=connectionLabels[type]||type;pill.title=type;
+   const strong=document.createElement("strong");strong.textContent=fmt(count);pill.append(strong);mix.append(pill);
+ }
  const rows=$("peerRows"),relayRows=$("peerRelayRows");rows.replaceChildren();relayRows.replaceChildren();
  const stand=section.updated?Date.parse(section.updated)/1000:null;
  for(const peer of [...detail.peers].sort((a,b)=>Number(b.inbound)-Number(a.inbound)||(a.id??0)-(b.id??0))){
@@ -223,7 +230,9 @@ function chart(){
  const boundary=live[0]?.ts??now;
  const historic=(past?.points||[]).filter(x=>valid(x.value)&&x.ts>=from&&x.ts<boundary&&x.ts<=now).map(x=>({...x,value:metricValue(x.value),live:false})).sort((a,b)=>a.ts-b.ts);
  const all=[...historic,...live].sort((a,b)=>a.ts-b.ts);chartPoints=all;
- const svg=$("chart"),empty=$("empty");svg.hidden=all.length===0;empty.hidden=all.length>0;
+ const svg=$("chart"),empty=$("empty");
+ // SVGElement has no HTMLElement.hidden property. Reflect the attribute explicitly.
+ svg.toggleAttribute("hidden",all.length===0);empty.hidden=all.length>0;
  const {start,end,zoomed}=chartBounds(all,from,now);
  const historyNote=past?.error||((past?.resolution||0)>60?"Historie: Ø je "+duration(past.resolution/60):"Historie: 1-Minuten-Messwerte");
  const detail=all.length===1?"1 Messpunkt · ":zoomed?"Zeitachse an Messwerte angepasst · ":"";
@@ -308,6 +317,13 @@ function render(data){
  $("down").textContent=unit(n.down_mbps,"Mbit/s",2);$("up").textContent=unit(n.up_mbps,"Mbit/s",2);
  $("peers").textContent=fmt(n.connections);$("directions").textContent=fmt(n.inbound)+" / "+fmt(n.outbound);
  $("sent").textContent=dataSize(n.sent);$("received").textContent=dataSize(n.received);
+ $("localProtocol").textContent=fmt(n.protocol_version);
+ $("localRelay").textContent=n.local_relay===true?"Ja":n.local_relay===false?"Nein":"—";
+ $("localActive").textContent=n.network_active===true?"Ja":n.network_active===false?"Nein":"—";
+ const services=$("localServices");services.replaceChildren();
+ if(Array.isArray(n.local_services)&&n.local_services.length){
+   for(const flag of n.local_services){const chip=document.createElement("span");chip.className="versionpill";chip.textContent=flag;chip.title=serviceDescriptions[flag]||"Gemeldeter Dienst";services.append(chip);}
+ }else{const info=document.createElement("span");info.className="hint";info.textContent=Array.isArray(n.local_services)?"Keine Dienste gemeldet":"P2P-Dienste nicht verfügbar";services.append(info);}
  $("version").textContent="Nodeblick · "+(n.version||"Bitcoin Core");$("updated").textContent="Letzte Messung: "+toTime(s.time);
 }
 async function refresh(){

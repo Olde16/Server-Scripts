@@ -139,6 +139,10 @@ class Core:
                         "incremental": fee_rate(pool.get("incrementalrelayfee"))},
             "network": {"connections": net.get("connections"), "inbound": net.get("connections_in"),
                         "outbound": net.get("connections_out"), "version": net.get("subversion"),
+                        "protocol_version": net.get("protocolversion"),
+                        "local_services": net.get("localservicesnames"),
+                        "local_relay": net.get("localrelay"),
+                        "network_active": net.get("networkactive"),
                         "sent": traffic.get("totalbytessent"), "received": traffic.get("totalbytesrecv"),
                         "traffic_time": traffic.get("timemillis")},
         }
