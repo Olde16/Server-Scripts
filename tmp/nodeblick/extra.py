@@ -48,6 +48,47 @@ def rpc_request(core, method, params, timeout):
         raise
 
 
+def nonnegative(value):
+    value = number(value)
+    return value if value is not None and value >= 0 else None
+
+
+def positive_timestamp(value):
+    value = number(value)
+    return value if value is not None and value > 0 else None
+
+
+def peer_relay_summary(peers, local_relay):
+    """Classify BIP133 filters without treating a zero/default value as proof of acceptance."""
+    threshold = nonnegative(local_relay)
+    counts = {"low": 0, "high": 0, "none": 0, "off": 0, "unknown": 0}
+    positives = []
+    enabled = 0
+    for p in peers:
+        relay = p.get("relaytxes")
+        rate = nonnegative(p.get("fee_filter"))
+        if relay is False or p.get("connection_type") == "block-relay-only":
+            counts["off"] += 1
+        elif relay is not True:
+            counts["unknown"] += 1
+        else:
+            enabled += 1
+            if rate is None:
+                counts["unknown"] += 1
+            elif rate == 0:
+                counts["none"] += 1
+            else:
+                positives.append(rate)
+                if threshold is None:
+                    counts["unknown"] += 1
+                elif rate <= threshold:
+                    counts["low"] += 1
+                else:
+                    counts["high"] += 1
+    return {**counts, "threshold": threshold, "total": len(peers), "relay_enabled": enabled,
+            "median_filter": statistics.median(positives) if positives else None}
+
+
 def peer_stats(core):
     conn, response = rpc_request(core, "getpeerinfo", [], 10)
     try:
@@ -64,6 +105,10 @@ def peer_stats(core):
         if not isinstance(p, dict):
             continue
         ping, conntime = number(p.get("pingtime")), number(p.get("conntime"))
+        # Core reports BIP133 filter in BTC/kvB (satoshis per kvB internally).
+        fee_filter = nonnegative(p.get("minfeefilter"))
+        services = p.get("servicesnames")
+        flags = list(dict.fromkeys(str(x)[:48] for x in services[:32] if isinstance(x, str))) if isinstance(services, list) else None
         peers.append({"id": p.get("id"), "inbound": bool(p.get("inbound")),
                       "version": str(p.get("subver") or "—")[:128],
                       "network": str(p.get("network") or "—")[:24],
@@ -71,7 +116,15 @@ def peer_stats(core):
                       "ping_ms": ping * 1000 if ping is not None and ping >= 0 else None,
                       "conntime": conntime,
                       "age_min": max(0, (time.time() - conntime) / 60) if conntime is not None else None,
-                      "sent": number(p.get("bytessent")), "received": number(p.get("bytesrecv"))})
+                      "sent": number(p.get("bytessent")), "received": number(p.get("bytesrecv")),
+                      "fee_filter": round(fee_filter * 100_000, 4) if fee_filter is not None else None,
+                      "relaytxes": p["relaytxes"] if isinstance(p.get("relaytxes"), bool) else None,
+                      "services": flags,
+                      "service_bits": str(p["services"])[:32] if isinstance(p.get("services"), str) else None,
+                      "connection_type": str(p.get("connection_type") or "—")[:48],
+                      "synced_blocks": nonnegative(p.get("synced_blocks")),
+                      "last_transaction": positive_timestamp(p.get("last_transaction")),
+                      "last_block": positive_timestamp(p.get("last_block"))})
     pings = [p["ping_ms"] for p in peers if p["ping_ms"] is not None]
     ages = [p["age_min"] for p in peers if p["age_min"] is not None]
     versions = {}

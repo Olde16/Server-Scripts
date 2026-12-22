@@ -11,6 +11,8 @@ h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.8px;margin:0 0 7px;font-weig
 @media(max-width:850px){main{padding:22px 18px}header{margin-bottom:30px}.grid3{gap:9px}.card{padding:16px}.number{font-size:34px}.two{grid-template-columns:1fr}.big{font-size:22px}.foot{align-items:flex-start;flex-direction:column;gap:4px}.charttop{flex-direction:column}.chartcontrols{width:100%}}
 @media(max-width:620px){header{align-items:flex-start}.headstats{flex-direction:column;align-items:flex-end;gap:6px}.pricebox strong{font-size:15px}.feecontrols .hint{flex-basis:100%}.detailgrid{grid-template-columns:1fr}.histrow{grid-template-columns:77px minmax(0,1fr) 65px 47px;gap:6px;font-size:11px}.histhead{font-size:10px}.chartcontrols select{width:100%}}
 @media(max-width:480px){.grid3{grid-template-columns:1fr}.fee{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px}.feename{margin:0}.foot{grid-column:1/-1;margin-top:6px;flex-direction:row}.number{font-size:36px}.unit{font-size:11px}.status{font-size:11px;padding:7px 8px}.fee .calcline{grid-column:1/-1;margin-top:3px}.mempoolstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px}.big{font-size:20px}.peerstatgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.segmented button{padding:7px 9px}.chartwrap{height:222px}.chartvalue{font-size:18px}}
+.relaypanel{margin:18px 0 8px;padding:17px;border-radius:12px;background:#14181e;border:1px solid var(--line)}.relayhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.relayhead h3{margin:0 0 4px;font-size:15px;letter-spacing:-.25px}.relaysummary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:15px 0 11px}.relaystat{min-width:0}.relaystat .big{margin:4px 0 0;font-size:23px}.relaystat .eyebrow{overflow-wrap:anywhere;line-height:1.35}.relaybar{display:flex;height:9px;border-radius:6px;overflow:hidden;background:#303640}.relaybar>span{display:block;height:100%}.filtergood{color:var(--green)}.filterhigh{color:var(--orange)}.filterneutral{color:var(--muted)}.servicetd{white-space:normal;min-width:175px;max-width:260px;overflow-wrap:anywhere}.capabilities{margin-top:5px}.capabilities td,.capabilities th{text-align:left}.capabilities td:last-child,.capabilities th:last-child{text-align:left}
+@media(max-width:620px){.relaysummary{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 9px}.relaypanel{padding:13px}.relaystat .big{font-size:21px}}
 </style>
 </head>
 <body><main>
@@ -41,6 +43,7 @@ h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.8px;margin:0 0 7px;font-weig
 <optgroup label="Gebühren"><option value="fee2">Schnell (sat/vB)</option><option value="fee6">Normal (sat/vB)</option><option value="fee12">Geduldig (sat/vB)</option><option value="average_fee">Ø Gebührenrate (sat/vB)</option><option value="min_fee">Mempool-Minimum (sat/vB)</option><option value="relay_fee">Relay-Minimum (sat/vB)</option><option value="incremental_fee">Incremental Relay (sat/vB)</option><option value="fees_btc">Gebühren gesamt (BTC)</option></optgroup>
 <optgroup label="Gebührenverteilung (MvB)"><option value="fee_bin0">&lt; 0,1 sat/vB</option><option value="fee_bin1">0,1–&lt; 0,5 sat/vB</option><option value="fee_bin2">0,5–&lt; 1 sat/vB</option><option value="fee_bin3">1–&lt; 2 sat/vB</option><option value="fee_bin4">2–&lt; 5 sat/vB</option><option value="fee_bin5">5–&lt; 10 sat/vB</option><option value="fee_bin6">≥ 10 sat/vB</option></optgroup>
 <optgroup label="Netzwerk"><option value="down_mbps">Download (Mbit/s)</option><option value="up_mbps">Upload (Mbit/s)</option><option value="peers">Peers gesamt</option><option value="inbound">Peers eingehend</option><option value="outbound">Peers ausgehend</option><option value="ping_ms">Median-Latenz (ms)</option><option value="peer_age_min">Ø Verbindungsdauer (min)</option><option value="sent_gb">Gesendet (GB)</option><option value="received_gb">Empfangen (GB)</option><option value="version_count">Anzahl Softwareversionen</option></optgroup>
+<optgroup label="Peer-Gebührenfilter"><option value="peer_filter_low">Peers ≤ eigenes Relay-Minimum</option><option value="peer_filter_high">Peers &gt; eigenes Relay-Minimum</option><option value="peer_filter_none">Peers ohne positiven Filter</option><option value="peer_relay_off">Peers ohne TX-Relay</option><option value="peer_filter_unknown">Peers: Filter unbekannt</option><option value="peer_relay_on">Peers mit TX-Relay</option><option value="peer_filter_median">Median Peer-Gebührenfilter (sat/vB)</option></optgroup>
 <optgroup label="Blockchain &amp; Kurs"><option value="height">Blockhöhe</option><option value="prune_height">Ältester Block</option><option value="verification_pct">Synchronisierung (%)</option><option value="difficulty">Mining-Schwierigkeit</option><option value="block_age_min">Alter des letzten Blocks (min)</option><option value="prune_gb">Blockdateien (GB)</option><option value="prune_target_gb">Pruning-Ziel (GB)</option><option value="prune_utilization">Pruning-Auslastung (%)</option><option value="btc_eur">BTC/EUR</option></optgroup>
 </select><div class="segmented" aria-label="Zeitraum"><button data-range="1h" aria-pressed="true" type="button">1h</button><button data-range="24h" aria-pressed="false" type="button">24h</button><button data-range="7d" aria-pressed="false" type="button">7T</button><button data-range="30d" aria-pressed="false" type="button">30T</button><button data-range="1y" aria-pressed="false" type="button">1J</button></div></div></div>
 <div class="legend"><span><i class="pastkey"></i>Historisch (SQLite)</span><span><i class="livekey"></i>Live (letzte Stunde)</span></div>
@@ -55,7 +58,11 @@ h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.8px;margin:0 0 7px;font-weig
 <section class="card peercard"><div class="sectionhead"><div><h2>Peer-Statistiken</h2><div class="hint">Aktuell verbundene Nodes</div></div><span class="hint" id="peerStatus">Warte auf Detaildaten</span></div>
 <div id="peerEmpty" class="hint">Warte auf Detaildaten …</div>
 <div id="peerBody" hidden><div class="peerstatgrid"><div><div class="eyebrow">Median-Latenz</div><div class="big" id="peerPing">—</div></div><div><div class="eyebrow">Ø Verbindungsdauer</div><div class="big" id="peerAge">—</div></div><div><div class="eyebrow">Softwareversionen</div><div class="big" id="peerVersions">—</div></div></div><div id="versionList" class="versionlist"></div>
-<details><summary id="peerDetails">Peer-Details</summary><div class="tablewrap"><table><thead><tr><th>Peer</th><th>Richtung</th><th>Software</th><th>Netz / Transport</th><th>Latenz</th><th>Verbunden</th><th>Empfangen</th><th>Gesendet</th></tr></thead><tbody id="peerRows"></tbody></table></div></details></div>
+<div class="relaypanel" id="relayPanel" hidden><div class="relayhead"><div><h3>Gebührenfilter der Peers</h3><div class="hint" id="relayComparison">Vergleich mit eigenem Relay-Minimum</div></div><div class="hint" id="peerFilterMedian">—</div></div>
+<div class="relaysummary" id="relaySummary"></div><div class="relaybar" id="relayBar" aria-label="Verteilung der Peer-Gebührenfilter"></div>
+<p class="hint" style="margin:10px 0 0">Ein Filter zeigt die angekündigte Mindestgebühr für TX-Ankündigungen. Er garantiert keine Annahme einer Transaktion. Null bedeutet keinen positiven Filter. TX-Relay bezeichnet die Weiterleitung von unserer Node zum Peer; Verbindungen ohne TX-Relay werden separat gezählt.</p></div>
+<details><summary id="peerDetails">Peer-Details</summary><div class="tablewrap"><table><thead><tr><th>Peer</th><th>Richtung</th><th>Software</th><th>Netz / Transport</th><th>Latenz</th><th>Verbunden</th><th>Empfangen</th><th>Gesendet</th></tr></thead><tbody id="peerRows"></tbody></table></div></details>
+<details><summary id="peerRelayDetails">Relay &amp; Peer-Funktionen</summary><div class="hint">Gemeinsamer Blockstand und zuletzt empfangene gültige Transaktionen bzw. Blöcke. „—“ bedeutet, dass noch keine verwertbare Information vorliegt.</div><div class="tablewrap capabilities"><table><thead><tr><th>Peer</th><th>Richtung</th><th>Gebührenfilter (sat/vB)</th><th>TX-Relay</th><th>Verbindungsart</th><th>Dienste</th><th>Gemeinsamer Block</th><th>Letzte TX</th><th>Letzter Block</th></tr></thead><tbody id="peerRelayRows"></tbody></table></div></details></div>
 </section>
 <footer><span id="version">Nodeblick · nur lesender Zugriff</span><span id="updated">Noch keine Daten</span></footer>
 </main>
@@ -122,24 +129,66 @@ function renderHistogram(section){
    row.append(label,track,volume,count);rows.append(row);
  }
 }
-function renderPeers(section){
+const serviceDescriptions={NETWORK:"historische Blöcke laut Dienstbit verfügbar",NETWORK_LIMITED:"mindestens jüngere Blöcke angeboten (BIP159)",WITNESS:"SegWit-Witness-Daten",BLOOM:"Bloomfilter für Light-Clients",COMPACT_FILTERS:"kompakte Blockfilter für Light-Clients",P2P_V2:"V2-Transport unterstützt"};
+const connectionLabels={"outbound-full-relay":"Full Relay","block-relay-only":"Nur Blöcke","inbound":"Eingehend","manual":"Manuell","addr-fetch":"Adressabfrage","feeler":"Feeler","private-broadcast":"Private Broadcast"};
+function renderRelay(summary,section){
+ const panel=$("relayPanel");panel.hidden=!summary;if(!summary)return;
+ const threshold=summary.threshold;
+ $("relayComparison").textContent=valid(threshold)?"Eigenes Relay-Minimum: "+unit(threshold,"sat/vB",4)+" · "+fmt(summary.relay_enabled)+" von "+fmt(summary.total)+" Peers mit TX-Relay":"Eigenes Relay-Minimum unbekannt · "+fmt(summary.relay_enabled)+" Peers mit TX-Relay";
+ $("peerFilterMedian").textContent="Median positiver Filter: "+unit(summary.median_filter,"sat/vB",4)+(section?.stale?" · veraltet":"");
+ const groups=[["low","≤ eigenes Minimum","#78d6a5"],["high","> eigenes Minimum","#f7a94d"],["none","Kein positiver Filter","#a6a2ff"],["off","Kein TX-Relay","#6c7788"],["unknown","Unbekannt","#454d59"]];
+ const stats=$("relaySummary"),bar=$("relayBar");stats.replaceChildren();bar.replaceChildren();
+ for(const [key,label,color] of groups){
+   const count=summary[key],stat=document.createElement("div");stat.className="relaystat";
+   const name=document.createElement("div");name.className="eyebrow";name.textContent=label;
+   const val=document.createElement("div");val.className="big";val.textContent=fmt(count);val.style.color=color;
+   stat.append(name,val);stats.append(stat);
+   if(count>0&&summary.total>0){const seg=document.createElement("span");seg.style.width=(100*count/summary.total)+"%";seg.style.background=color;seg.title=label+": "+fmt(count);bar.append(seg);}
+ }
+ bar.setAttribute("aria-label",groups.map(([key,label])=>label+": "+fmt(summary[key])).join(", "));
+}
+function lastPeerEvent(ts,stand){
+ if(!valid(ts)||ts<=0)return "—";
+ const age=valid(stand)?Math.max(0,(stand-ts)/60):null;
+ return age!=null?"vor "+duration(age):new Date(ts*1000).toLocaleString("de-DE");
+}
+function renderPeers(section,summary){
  const detail=section?.data;
  $("peerStatus").textContent=extraNote(section,"Alle 60 Sekunden");
  $("peerEmpty").hidden=!!detail;$("peerBody").hidden=!detail;
  if(!detail){$("peerEmpty").textContent=section?.error||"Warte auf Detaildaten …";return;}
+ renderRelay(summary,section);
  $("peerPing").textContent=unit(detail.median_ping_ms,"ms",1);$("peerAge").textContent=duration(detail.average_age_min);
  $("peerVersions").textContent=fmt(detail.versions.length);$("peerDetails").textContent="Peer-Details ("+fmt(detail.peers.length)+")";
+ $("peerRelayDetails").textContent="Relay & Peer-Funktionen ("+fmt(detail.peers.length)+")";
  const versionList=$("versionList");versionList.replaceChildren();
  for(const [version,count] of detail.versions){
    const pill=document.createElement("span");pill.className="versionpill";pill.textContent=version;
    const strong=document.createElement("strong");strong.textContent=fmt(count);pill.append(strong);versionList.append(pill);
  }
- const rows=$("peerRows");rows.replaceChildren();
+ const rows=$("peerRows"),relayRows=$("peerRelayRows");rows.replaceChildren();relayRows.replaceChildren();
+ const stand=section.updated?Date.parse(section.updated)/1000:null;
  for(const peer of [...detail.peers].sort((a,b)=>Number(b.inbound)-Number(a.inbound)||(a.id??0)-(b.id??0))){
-   const tr=document.createElement("tr");
-   const values=[fmt(peer.id),peer.inbound?"Eingehend":"Ausgehend",peer.version,peer.network+" / "+peer.transport,unit(peer.ping_ms,"ms",1),duration(peer.age_min),dataSize(peer.received),dataSize(peer.sent)];
+   const tr=document.createElement("tr"),direction=peer.inbound?"Eingehend":"Ausgehend";
+   const values=[fmt(peer.id),direction,peer.version,peer.network+" / "+peer.transport,unit(peer.ping_ms,"ms",1),duration(peer.age_min),dataSize(peer.received),dataSize(peer.sent)];
    for(const v of values){const td=document.createElement("td");td.textContent=v;tr.append(td);}
    rows.append(tr);
+   const detailRow=document.createElement("tr");
+   const rate=peer.fee_filter,positive=valid(rate)&&rate>0,threshold=summary?.threshold;
+   const relay=peer.connection_type==="block-relay-only"||peer.relaytxes===false?false:peer.relaytxes;
+   const rateText=positive?(rate>=1e6?compact(rate):fmt(rate,4)):valid(rate)?"0 · kein positiver Filter":"—";
+   const services=Array.isArray(peer.services)?(peer.services.join(", ")||"Keine bekannten"):(peer.service_bits||"—");
+   const items=[fmt(peer.id),direction,rateText,relay===true?"An":relay===false?"Aus":"—",connectionLabels[peer.connection_type]||peer.connection_type||"—",services,fmt(peer.synced_blocks),lastPeerEvent(peer.last_transaction,stand),lastPeerEvent(peer.last_block,stand)];
+   for(const [i,v] of items.entries()){
+     const td=document.createElement("td");td.textContent=v;
+     if(i===2){td.className=relay===true&&positive&&valid(threshold)?rate<=threshold?"filtergood":"filterhigh":"filterneutral";if(positive)td.title=unit(rate,"sat/vB",4);}
+     if(i===4)td.title=peer.connection_type||"";
+     if(i===5){td.className="servicetd";if(Array.isArray(peer.services))td.title=peer.services.map(flag=>flag+": "+(serviceDescriptions[flag]||"gemeldeter Dienst")).join("\n");}
+     if(i===7&&valid(peer.last_transaction)&&peer.last_transaction>0)td.title=new Date(peer.last_transaction*1000).toLocaleString("de-DE");
+     if(i===8&&valid(peer.last_block)&&peer.last_block>0)td.title=new Date(peer.last_block*1000).toLocaleString("de-DE");
+     detailRow.append(td);
+   }
+   relayRows.append(detailRow);
  }
 }
 const metricValue=v=>metric==="vbytes"?v/1e6:v;
@@ -147,7 +196,7 @@ function valText(v){
  if(!valid(v))return "—";
  if(metric==="difficulty")return compact(v);
  if(metric==="btc_eur")return eur(v);
- const decimals=metric==="fees_btc"?6:metric.startsWith("fee")||["min_fee","relay_fee","incremental_fee","average_fee"].includes(metric)?3:2;
+ const decimals=metric==="fees_btc"?6:metric.startsWith("fee")||["min_fee","relay_fee","incremental_fee","average_fee","peer_filter_median"].includes(metric)?3:2;
  return fmt(v,decimals);
 }
 function tickTime(t,span){
@@ -183,7 +232,7 @@ function chart(){
  const w=Math.max(280,$("chartwrap").clientWidth||980),h=$("chartwrap").clientHeight||245,l=w<400?52:68,r=12,t=13,b=27;
  svg.setAttribute("viewBox","0 0 "+w+" "+h);
  const values=all.map(p=>p.value),max=Math.max(...values),min=Math.min(...values),range=max-min;
- const spread=range>0?range*.12:Math.max(Math.abs(max)*.06,["min_fee","relay_fee","incremental_fee","average_fee","fee2","fee6","fee12","fees_btc"].includes(metric)?0.0001:0.1);
+ const spread=range>0?range*.12:Math.max(Math.abs(max)*.06,["min_fee","relay_fee","incremental_fee","average_fee","peer_filter_median","fee2","fee6","fee12","fees_btc"].includes(metric)?0.0001:0.1);
  const low=Math.max(0,min-spread),high=max+spread>low?max+spread:low+1;
  const px=ts=>l+(ts-start)/(end-start)*(w-l-r),py=v=>t+(high-v)/(high-low)*(h-t-b);
  let markup="";
@@ -233,7 +282,7 @@ function render(data){
  const s=data.snapshot;extras=data.extra||{};
  $("dot").className="dot "+(data.connected?"online":"offline");$("status").textContent=data.connected?(s?.chain.syncing?"Synchronisierung …":"Node online"):"Node nicht erreichbar";
  const banner=$("banner");banner.hidden=data.connected;banner.textContent=data.connected?"":(data.error||"Verbindung nicht verfügbar.")+(s?" Letzter Messwert wird angezeigt.":"");
- lastSnapshot=s;renderMarket(data.market);renderHistogram(extras.histogram);renderPeers(extras.peer);
+ lastSnapshot=s;renderMarket(data.market);renderHistogram(extras.histogram);renderPeers(extras.peer,data.peer_relay);
  const db=data.database;
  $("dbstatus").textContent=db?.available?"SQLite: "+dataSize(db.bytes)+" · Limit "+dataSize(db.limit_bytes)+" · "+db.retention_days+" Tage Aufbewahrung"+(db.error?" · "+db.error:""):(db?.error||"SQLite-Historie nicht verfügbar.");
  history=data.history||[];chart();

@@ -16,6 +16,8 @@ METRICS = (
     "transactions", "vbytes", "memory_mb", "min_fee", "relay_fee", "average_fee",
     "fee2", "fee6", "fee12", "fees_btc", "blocks_waiting", "avg_tx_vb",
     "down_mbps", "up_mbps", "peers", "inbound", "outbound", "ping_ms", "peer_age_min",
+    "peer_filter_low", "peer_filter_high", "peer_filter_none", "peer_relay_off", "peer_filter_unknown",
+    "peer_relay_on", "peer_filter_median",
     "difficulty", "block_age_min", "prune_gb", "prune_target_gb", "prune_utilization",
     "height", "prune_height", "verification_pct", "mempool_pct", "incremental_fee", "sent_gb", "received_gb", "version_count",
     "btc_eur", "fee_bin0", "fee_bin1", "fee_bin2", "fee_bin3", "fee_bin4", "fee_bin5", "fee_bin6",

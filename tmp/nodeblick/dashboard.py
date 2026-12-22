@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.parse import urlsplit, parse_qs
 
-from extra import ExtraStats, number
+from extra import ExtraStats, number, peer_relay_summary
 from historydb import HistoryDB, METRICS, RANGES, INTERVAL as DB_INTERVAL
 
 TARGETS = (2, 6, 12)
@@ -180,6 +180,13 @@ def aggregate(data, market, extra, timestamp):
         "prune_utilization": divide(chain.get("disk_bytes"), chain.get("prune_target"), 100),
         "btc_eur": market.get("eur") if not market.get("stale", True) else None,
     }
+    if peer is not None:
+        relay = peer_relay_summary(peer["peers"], pool["relay"])
+        for src, dst in (("low", "peer_filter_low"), ("high", "peer_filter_high"),
+                         ("none", "peer_filter_none"), ("off", "peer_relay_off"),
+                         ("unknown", "peer_filter_unknown"), ("relay_enabled", "peer_relay_on"),
+                         ("median_filter", "peer_filter_median")):
+            result[dst] = relay[src]
     for f in data["fees"]:
         result["fee" + str(f["target"])] = f["rate"]
     for i, bucket in enumerate(hist["bins"] if hist else []):
@@ -260,6 +267,10 @@ class State:
                       "snapshot": self.latest, "history": list(self.history), "refresh_seconds": POLL}
         result["market"] = self.price.response()
         result["extra"] = self.extra.response() if self.extra else {}
+        peer_section = result["extra"].get("peer", {})
+        peer = peer_section.get("data")
+        pool = (result.get("snapshot") or {}).get("mempool") or {}
+        result["peer_relay"] = peer_relay_summary(peer["peers"], pool.get("relay")) if peer is not None else None
         result["database"] = self.database.status() if self.database else {"available": False, "error": "Historie nicht eingerichtet."}
         return result
 
