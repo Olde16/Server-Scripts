@@ -1,8 +1,9 @@
 """Bounded local time series. Only aggregate values, never txids, peers or secrets."""
 import contextlib
 import logging
-import sqlite3
 import math
+import sqlite3
+import statistics
 import time
 from pathlib import Path
 
@@ -11,12 +12,21 @@ LOG = logging.getLogger("nodeblick")
 CAP_BYTES = 900 * 1024**2
 RETENTION_SECONDS = 365 * 86400
 INTERVAL = 30
-RANGES = {key: (seconds, INTERVAL) for key, seconds in
-          (("1h", 3600), ("24h", 86400), ("7d", 7*86400), ("30d", 30*86400), ("1y", RETENTION_SECONDS))}
+RANGES = {
+    "1h": (3600, INTERVAL),
+    "24h": (86400, INTERVAL),
+    "7d": (7 * 86400, INTERVAL),
+    "30d": (30 * 86400, INTERVAL),
+    "1y": (RETENTION_SECONDS, INTERVAL),
+}
 SMOOTHINGS = (0, 60, 120, 300, 900, 3600)
 MAX_RAW_POINTS = 25000
 OVERVIEW_BUCKETS = 1800
 GAP_SECONDS = 180
+BLOCK_RANGES = {"24h": 86400, "7d": 7 * 86400, "30d": 30 * 86400}
+MIN_FORECAST_BLOCKS = 10
+MIN_FORECAST_COVERAGE = 3600
+
 
 def history_window(period, now, start=None, end=None):
     if (start is None) != (end is None):
@@ -86,18 +96,190 @@ def overview_samples(rows, start, bucket, session):
 
 
 METRICS = (
-    "transactions", "vbytes", "memory_mb", "min_fee", "relay_fee", "average_fee",
-    "fee2", "fee6", "fee12", "fees_btc", "blocks_waiting", "avg_tx_vb",
-    "down_mbps", "up_mbps", "peers", "inbound", "outbound", "ping_ms", "peer_age_min",
-    "peer_filter_low", "peer_filter_high", "peer_filter_none", "peer_relay_off", "peer_filter_unknown",
-    "peer_relay_on", "peer_filter_median",
-    "difficulty", "block_age_min", "prune_gb", "prune_target_gb", "prune_utilization",
-    "height", "prune_height", "verification_pct", "mempool_pct", "incremental_fee", "sent_gb", "received_gb", "version_count",
-    "btc_eur", "fee_bin0", "fee_bin1", "fee_bin2", "fee_bin3", "fee_bin4", "fee_bin5", "fee_bin6",
+    # Mempool and fee recommendations
+    "transactions",
+    "vbytes",
+    "memory_mb",
+    "min_fee",
+    "relay_fee",
+    "average_fee",
+    "fee2",
+    "fee6",
+    "fee12",
+    "fees_btc",
+    "blocks_waiting",
+    "avg_tx_vb",
+    # Network and peer statistics
+    "down_mbps",
+    "up_mbps",
+    "peers",
+    "inbound",
+    "outbound",
+    "ping_ms",
+    "peer_age_min",
+    "peer_filter_low",
+    "peer_filter_high",
+    "peer_filter_none",
+    "peer_relay_off",
+    "peer_filter_unknown",
+    "peer_relay_on",
+    "peer_filter_median",
+    # Blockchain and additional statistics
+    "difficulty",
+    "block_age_min",
+    "prune_gb",
+    "prune_target_gb",
+    "prune_utilization",
+    "height",
+    "prune_height",
+    "verification_pct",
+    "mempool_pct",
+    "incremental_fee",
+    "sent_gb",
+    "received_gb",
+    "version_count",
+    "btc_eur",
+    # Fee distribution
+    "fee_bin0",
+    "fee_bin1",
+    "fee_bin2",
+    "fee_bin3",
+    "fee_bin4",
+    "fee_bin5",
+    "fee_bin6",
 )
+
+# Internal context for interpreting block observations. Existing rows leave these NULL.
+SAMPLE_COLUMNS = METRICS + ("chain_synced", "block_header_time")
 
 TRAFFIC_GROUPS = ("block", "tx", "inventory", "addresses", "other")
 TRAFFIC_COLUMNS = tuple(f"{direction}_{group}" for direction in ("sent", "received") for group in TRAFFIC_GROUPS)
+
+
+def block_observations(rows, start, end, smooth=0, session=None):
+    """Estimate block-arrival rate from consecutive, synchronized tip observations.
+
+    A sample records the tip seen by this node, not an exact mining timestamp.
+    Count height advances during observed time, even if several blocks arrive
+    between samples; never manufacture individual inter-block intervals.
+    """
+    coverage = advances = skipped = 0
+    intervals = []
+    previous = None
+    seen_at = None
+    last_observed_tip = None
+    segment = 0
+
+    for ts, height, verification, synced, header_time, block_age in rows:
+        # Legacy rows have no explicit IBD flag. Be conservative about using them.
+        legacy_synced = (
+            synced is None
+            and verification is not None
+            and verification >= 99.99
+            and block_age is not None
+            and 0 <= block_age < 360
+        )
+        if height is None or height < 0 or not (synced == 1 or legacy_synced):
+            previous = seen_at = last_observed_tip = None
+            segment += 1
+            continue
+
+        # Older samples already contain the header's age. A positive age
+        # can recover the header timestamp for detecting some reorganizations.
+        if header_time is None and block_age is not None and block_age > 0:
+            header_time = round(ts - 60 * block_age)
+
+        if previous is not None:
+            old_ts, old_height, old_header = previous
+            elapsed = ts - old_ts
+            advance = int(height - old_height)
+            same_height_reorg = (
+                advance == 0
+                and old_header is not None
+                and header_time is not None
+                and old_header != header_time
+            )
+            if 0 < elapsed <= GAP_SECONDS and advance >= 0 and not same_height_reorg:
+                coverage += elapsed
+                advances += advance
+                if advance == 1:
+                    if seen_at is not None:
+                        intervals.append((ts, (ts - seen_at) / 60, segment))
+                    seen_at = ts
+                    last_observed_tip = {"ts": ts, "height": int(height)}
+                elif advance > 1:
+                    skipped += advance - 1
+                    segment += 1
+                    seen_at = ts
+                    last_observed_tip = {"ts": ts, "height": int(height)}
+            else:
+                # A downtime, IBD, or chain reorganization breaks the sequence.
+                seen_at = last_observed_tip = None
+                segment += 1
+        previous = (ts, height, header_time)
+
+    values = [value * 60 for _, value, _ in intervals]
+    forecast = None
+    if advances >= MIN_FORECAST_BLOCKS and coverage >= MIN_FORECAST_COVERAGE:
+        # Poisson arrival approximation: censored waiting periods also count.
+        mean = coverage / advances
+        forecast = {
+            "mean_seconds": mean,
+            "median_seconds": mean * math.log(2),
+            "p90_seconds": mean * math.log(10),
+            "probabilities": [
+                {"minutes": minutes, "probability": -math.expm1(-minutes * 60 / mean)}
+                for minutes in (5, 10, 20, 30, 60)
+            ],
+        }
+
+    bins = [
+        {"label": "< 2 min", "count": 0},
+        {"label": "2–< 5 min", "count": 0},
+        {"label": "5–< 10 min", "count": 0},
+        {"label": "10–< 20 min", "count": 0},
+        {"label": "20–< 30 min", "count": 0},
+        {"label": "≥ 30 min", "count": 0},
+    ]
+    limits = (2, 5, 10, 20, 30)
+    for seconds in values:
+        index = sum(seconds >= limit * 60 for limit in limits)
+        bins[index]["count"] += 1
+
+    chart_rows = intervals
+    if smooth:
+        threshold = end + 1 if session is None else session
+        chart_rows = smoothed_samples(intervals, smooth, threshold)
+    points = []
+    old_segment = None
+    for ts, value, segment in chart_rows:
+        point = {"ts": ts, "value": value}
+        if old_segment is not None and segment != old_segment:
+            point["gap"] = True
+        points.append(point)
+        old_segment = segment
+
+    return {
+        "start": start,
+        "end": end,
+        "coverage_seconds": coverage,
+        "height_advances": advances,
+        "skipped_heights": skipped,
+        "interval_count": len(values),
+        "mean_interval_seconds": statistics.mean(values) if values else None,
+        "median_interval_seconds": statistics.median(values) if values else None,
+        "shortest_interval_seconds": min(values) if values else None,
+        "longest_interval_seconds": max(values) if values else None,
+        "last_observed_tip": last_observed_tip,
+        "last_interval": (
+            {"ts": intervals[-1][0], "seconds": intervals[-1][1] * 60}
+            if intervals else None
+        ),
+        "forecast": forecast,
+        "bins": bins,
+        "points": points,
+        "smooth": smooth,
+    }
 
 
 class HistoryDB:
@@ -130,11 +312,11 @@ class HistoryDB:
     def _init(self):
         try:
             with self.connect(write=True) as db, db:
-                columns = ", ".join(f"{key} REAL" for key in METRICS)
+                columns = ", ".join(f"{key} REAL" for key in SAMPLE_COLUMNS)
                 db.execute(f"CREATE TABLE IF NOT EXISTS samples (ts INTEGER PRIMARY KEY, {columns})")
                 # Future versions can add new aggregate fields without replacing history.
                 existing = {row[1] for row in db.execute("PRAGMA table_info(samples)")}
-                for key in METRICS:
+                for key in SAMPLE_COLUMNS:
                     if key not in existing:
                         db.execute(f"ALTER TABLE samples ADD COLUMN {key} REAL")
                 db.execute("CREATE TABLE IF NOT EXISTS peer_traffic (ts INTEGER PRIMARY KEY, seconds REAL, " + ", ".join(f"{key} REAL" for key in TRAFFIC_COLUMNS) + ")")
@@ -150,8 +332,11 @@ class HistoryDB:
     def _prune(self, db, now):
         # Bound each deletion transaction; free pages are reused, not vacuumed.
         db.execute("DELETE FROM samples WHERE ts IN (SELECT ts FROM samples WHERE ts < ? ORDER BY ts LIMIT 2000)",
-                   (now - RETENTION_SECONDS,))
-        db.execute("DELETE FROM peer_traffic WHERE ts IN (SELECT ts FROM peer_traffic WHERE ts < ? ORDER BY ts LIMIT 2000)", (now - RETENTION_SECONDS,))
+            (now - RETENTION_SECONDS,))
+        db.execute(
+            "DELETE FROM peer_traffic WHERE ts IN (SELECT ts FROM peer_traffic WHERE ts < ? ORDER BY ts LIMIT 2000)",
+            (now - RETENTION_SECONDS,)
+        )
         db.commit()
         pages = db.execute("PRAGMA page_count").fetchone()[0]
         free = db.execute("PRAGMA freelist_count").fetchone()[0]
@@ -172,8 +357,8 @@ class HistoryDB:
                 if now - self.last_cleanup >= 3600:
                     self._prune(db, now)
                     self.last_cleanup = now
-                values = [now] + [point.get(key) for key in METRICS]
-                sql = f"INSERT OR REPLACE INTO samples (ts,{','.join(METRICS)}) VALUES ({','.join('?' for _ in values)})"
+                values = [now] + [point.get(key) for key in SAMPLE_COLUMNS]
+                sql = f"INSERT OR REPLACE INTO samples (ts,{','.join(SAMPLE_COLUMNS)}) VALUES ({','.join('?' for _ in values)})"
                 try:
                     with db:
                         db.execute(sql, values)
@@ -195,26 +380,52 @@ class HistoryDB:
         try:
             values = [point["ts"], point["seconds"]] + [point.get(key, 0) for key in TRAFFIC_COLUMNS]
             with self.connect(write=True) as db, db:
-                db.execute(f"INSERT OR REPLACE INTO peer_traffic (ts,seconds,{','.join(TRAFFIC_COLUMNS)}) VALUES ({','.join('?' for _ in values)})", values)
+                db.execute(
+                    f"INSERT OR REPLACE INTO peer_traffic (ts,seconds,{','.join(TRAFFIC_COLUMNS)}) VALUES ({','.join('?' for _ in values)})",
+                    values
+                )
         except (sqlite3.Error, OSError):
             LOG.warning("Peer-Traffic-Historie konnte nicht gespeichert werden.")
 
     def resources(self, now=None):
         now = int(time.time()) if now is None else int(now)
         start = now - 86400
-        result = {"start": start, "end": now, "seconds": 0, "sent_gb": None, "received_gb": None,
-                  "rates": {}, "hours": [{"ts": start + i*3600, "sent_gb": None, "received_gb": None} for i in range(24)],
-                  "peer_traffic": None, "error": self.error}
+        result = {
+            "start": start,
+            "end": now,
+            "seconds": 0,
+            "sent_gb": None,
+            "received_gb": None,
+            "rates": {},
+            "hours": [{
+                "ts": start + i*3600,
+                "sent_gb": None,
+                "received_gb": None
+            } for i in range(24)],
+            "peer_traffic": None,
+            "error": self.error
+        }
         if not self.available:
             return result
         try:
             with self.connect() as db:
-                rows = db.execute("SELECT ts,sent_gb,received_gb,up_mbps,down_mbps FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts", (start, now)).fetchall()
-                peer = db.execute("SELECT SUM(seconds), " + ", ".join(f"SUM({k})" for k in TRAFFIC_COLUMNS) + " FROM peer_traffic WHERE ts - seconds >= ? AND ts <= ?", (start, now)).fetchone()
+                rows = db.execute(
+                    "SELECT ts,sent_gb,received_gb,up_mbps,down_mbps FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts",
+                    (start, now)
+                ).fetchall()
+                peer = db.execute(
+                    "SELECT SUM(seconds), " + ", ".join(f"SUM({k})" for k in TRAFFIC_COLUMNS) + " FROM peer_traffic WHERE ts - seconds >= ? AND ts <= ?",
+                    (start, now)
+                ).fetchone()
             for index, direction in ((3, "up"), (4, "down")):
                 values = sorted(r[index] for r in rows if r[index] is not None and r[index] >= 0)
                 if values:
-                    result["rates"][direction] = {"avg": sum(values)/len(values), "p95": values[math.ceil(.95*len(values))-1], "peak": values[-1], "samples": len(values)}
+                    result["rates"][direction] = {
+                        "avg": sum(values)/len(values),
+                        "p95": values[math.ceil(.95*len(values))-1],
+                        "peak": values[-1],
+                        "samples": len(values)
+                    }
             for a, b in zip(rows, rows[1:]):
                 dt = b[0] - a[0]
                 if not 0 < dt <= 180 or any(v is None or v < 0 for v in (*a[1:3], *b[1:3])) or b[1] < a[1] or b[2] < a[2]:
@@ -234,6 +445,26 @@ class HistoryDB:
             result["error"] = "Ressourcenhistorie momentan nicht lesbar."
         return result
 
+    def blocks(self, period, smooth=0, session=None):
+        """Read block timing from the existing sample table; no new RPCs."""
+        if period not in BLOCK_RANGES or smooth not in SMOOTHINGS:
+            raise ValueError("Invalid block statistics query")
+        now = int(time.time())
+        start = now - BLOCK_RANGES[period]
+        if not self.available:
+            return {"error": self.error or "Historie nicht verfügbar."}
+        try:
+            with self.connect() as db:
+                rows = db.execute(
+                    "SELECT ts, height, verification_pct, chain_synced, "
+                    "block_header_time, block_age_min FROM samples "
+                    "WHERE ts BETWEEN ? AND ? ORDER BY ts",
+                    (start, now),
+                )
+                return block_observations(rows, start, now, smooth, session)
+        except (sqlite3.Error, OSError):
+            return {"error": "Blockhistorie momentan nicht lesbar."}
+
     def query(self, period, metric, before=None, *, start=None, end=None, smooth=0, session=None):
         if metric not in METRICS or period not in RANGES or smooth not in SMOOTHINGS:
             raise ValueError("Unknown metric, range or smoothing")
@@ -241,17 +472,33 @@ class HistoryDB:
         start, end = history_window(period, now, start, end)
         until = min(end, int(before)-1) if before is not None else end
         session = now+1 if session is None else int(session)
-        result = {"points": [], "resolution": smooth, "start": start, "end": end,
-                  "metric": metric, "period": period, "error": self.error, "raw_count": 0,
-                  "overview": False, "overview_window": 0, "smooth": smooth}
+        result = {
+            "points": [],
+            "resolution": smooth,
+            "start": start,
+            "end": end,
+            "metric": metric,
+            "period": period,
+            "error": self.error,
+            "raw_count": 0,
+            "overview": False,
+            "overview_window": 0,
+            "smooth": smooth
+        }
         if not self.available or until < start:
             return result
         try:
             with self.connect() as db:
                 # The metric name is validated against a fixed allow-list; bound params for everything else.
-                count = db.execute(f"SELECT COUNT({metric}) FROM samples WHERE ts BETWEEN ? AND ?", (start, until)).fetchone()[0]
+                count = db.execute(
+                    f"SELECT COUNT({metric}) FROM samples WHERE ts BETWEEN ? AND ?",
+                    (start, until)
+                ).fetchone()[0]
                 result["raw_count"] = count
-                rows = db.execute(f"SELECT ts,{metric} FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts", (start, until))
+                rows = db.execute(
+                    f"SELECT ts,{metric} FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts",
+                    (start, until)
+                )
                 points = actual_samples(rows)
                 if smooth:
                     points = smoothed_samples(points, smooth, session)
@@ -278,5 +525,11 @@ class HistoryDB:
                 size += journal.stat().st_size
         except OSError:
             size = 0
-        return {"available": self.available, "error": self.error, "bytes": size,
-                "limit_bytes": self.cap_bytes, "interval": INTERVAL, "retention_days": RETENTION_SECONDS // 86400}
+        return {
+            "available": self.available,
+            "error": self.error,
+            "bytes": size,
+            "limit_bytes": self.cap_bytes,
+            "interval": INTERVAL,
+            "retention_days": RETENTION_SECONDS // 86400
+        }

@@ -1,42 +1,78 @@
 #!/bin/bash
-# Upgrade only the installed dashboard. Never change RPC credentials or Bitcoin Core.
+# Aktualisiert nur Nodeblick, niemals die Bitcoin-VM oder RPC-Zugangsdaten.
 set -euo pipefail
+
 cd "$(dirname "$0")"
+
 if [[ $EUID -ne 0 ]]; then
-  echo "Als root im LXC ausführen: bash update.sh" >&2
-  exit 2
+    echo "Als root im LXC ausführen: bash update.sh" >&2
+    exit 2
 fi
+
 app=/opt/nodeblick
+files=(
+    dashboard.py
+    historydb.py
+    extra.py
+    index.html
+)
+
+# Eine vorhandene Installation überprüfen.
 if [[ ! -f /etc/nodeblick.env || ! -f $app/dashboard.py || ! -f $app/index.html ]]; then
-  echo "Bestehende Nodeblick-Installation nicht gefunden. Keine Dateien geändert." >&2
-  exit 1
+    echo "Bestehende Nodeblick-Installation nicht gefunden. Keine Dateien geändert." >&2
+    exit 1
 fi
-files=(dashboard.py historydb.py extra.py index.html)
-python3 -c 'from pathlib import Path; import sys; [compile(Path(p).read_bytes(), p, "exec") for p in sys.argv[1:]]' dashboard.py historydb.py extra.py
+
+# Syntax und den erwarteten HTML-Einstiegspunkt vor dem Update prüfen.
+python3 - dashboard.py historydb.py extra.py <<'PY'
+from pathlib import Path
+import sys
+
+for path in sys.argv[1:]:
+    compile(Path(path).read_bytes(), path, "exec")
+PY
 grep -q 'id="chart"' index.html
-# Only create the history folder. Existing database and credentials stay intact.
+
+# Datenverzeichnis sicherstellen. Die vorhandene SQLite-Datei bleibt erhalten.
 install -d -o nodeblick -g nodeblick -m 750 /var/lib/nodeblick
 backup=$(mktemp -d "$app/.backup.XXXXXXXX")
 stage=$(mktemp -d "$app/.stage.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
-for f in "${files[@]}"; do
-  if [[ -f $app/$f ]]; then cp -p "$app/$f" "$backup/"; fi
+
+# Bisherige App-Dateien sichern, danach die neue Version vorbereiten.
+for file in "${files[@]}"; do
+    if [[ -f $app/$file ]]; then
+        cp -p "$app/$file" "$backup/"
+    fi
 done
 install -m 644 "${files[@]}" "$stage/"
+
 restore() {
-  echo "Update fehlgeschlagen; bisherige Anwendungsdateien werden wiederhergestellt." >&2
-  for f in "${files[@]}"; do
-    if [[ -f $backup/$f ]]; then cp -p "$backup/$f" "$app/"; else rm -f -- "$app/$f"; fi
-  done
-  systemctl restart nodeblick.service || true
+    echo "Update fehlgeschlagen; bisherige Anwendungsdateien werden wiederhergestellt." >&2
+    for file in "${files[@]}"; do
+        if [[ -f $backup/$file ]]; then
+            cp -p "$backup/$file" "$app/"
+        else
+            rm -f -- "$app/$file"
+        fi
+    done
+    systemctl restart nodeblick.service || true
 }
-for f in "${files[@]}"; do
-  if ! mv "$stage/$f" "$app/$f"; then restore; exit 1; fi
+
+# Erst jetzt die Anwendungsdateien austauschen.
+for file in "${files[@]}"; do
+    if ! mv "$stage/$file" "$app/$file"; then
+        restore
+        exit 1
+    fi
 done
+
+# Ausschließlich das Dashboard neu starten. Bei unmittelbarem Startfehler
+# die bisherige App wiederherstellen.
 if systemctl restart nodeblick.service && sleep 2 && systemctl is-active --quiet nodeblick.service; then
-  echo "Nodeblick aktualisiert. Sicherung der bisherigen App: $backup"
-  echo "RPC-Zugangsdaten, bestehende Historie und Bitcoin-VM wurden nicht verändert."
+    echo "Nodeblick aktualisiert. Sicherung der bisherigen App: $backup"
+    echo "RPC-Zugangsdaten, bestehende Historie und Bitcoin-VM wurden nicht verändert."
 else
-  restore
-  exit 1
+    restore
+    exit 1
 fi

@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlsplit, parse_qs
 
 from extra import ExtraStats, number, peer_relay_summary
-from historydb import HistoryDB, METRICS, RANGES, SMOOTHINGS, history_window, INTERVAL
+from historydb import HistoryDB, METRICS, RANGES, BLOCK_RANGES, SMOOTHINGS, history_window, INTERVAL
 
 TARGETS = (2, 6, 12)
 METHODS = ("getblockchaininfo", "getmempoolinfo", "getnetworkinfo", "getnettotals")
@@ -51,7 +51,10 @@ class PriceFeed:
         if not self.enabled:
             return
         try:
-            request = Request(PRICE_URL, headers={"Accept": "application/json", "User-Agent": "Nodeblick/1.2"})
+            request = Request(
+                PRICE_URL,
+                headers={"Accept": "application/json", "User-Agent": "Nodeblick/1.2"}
+            )
             with urlopen(request, timeout=5) as response:
                 data = json.loads(response.read(65536))
             if data.get("error") or len(data["result"]) != 1:
@@ -59,7 +62,15 @@ class PriceFeed:
             price = float(next(iter(data["result"].values()))["c"][0])
             if not math.isfinite(price) or price <= 0:
                 raise ValueError("Invalid price")
-        except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, http.client.HTTPException):
+        except (
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            IndexError,
+            AttributeError,
+            http.client.HTTPException
+        ):
             with self.lock:
                 if not self.failed:
                     LOG.warning("BTC/EUR-Kurs nicht erreichbar; Bitcoin-RPC bleibt unverändert.")
@@ -78,8 +89,14 @@ class PriceFeed:
     def response(self):
         with self.lock:
             stale = self.failed or self.last_success is None or time.monotonic() - self.last_success > 2 * PRICE_INTERVAL
-            return {"enabled": self.enabled, "source": "Kraken", "eur": self.eur,
-                    "updated": self.updated, "stale": stale, "refresh_seconds": PRICE_INTERVAL}
+            return {
+                "enabled": self.enabled,
+                "source": "Kraken",
+                "eur": self.eur,
+                "updated": self.updated,
+                "stale": stale,
+                "refresh_seconds": PRICE_INTERVAL
+            }
 
 
 class Core:
@@ -99,11 +116,14 @@ class Core:
         conn = http.client.HTTPConnection(self.host, self.port, timeout=10)
         try:
             conn.request("POST", "/", json.dumps(requests),
-                         {"Authorization": self.auth, "Content-Type": "application/json"})
+                {"Authorization": self.auth, "Content-Type": "application/json"})
             response = conn.getresponse()
             if response.status != 200:
-                messages = {401: "RPC-Anmeldung abgelehnt", 403: "RPC-Zugriff nicht erlaubt",
-                            503: "Bitcoin Core ist noch nicht bereit"}
+                messages = {
+                    401: "RPC-Anmeldung abgelehnt",
+                    403: "RPC-Zugriff nicht erlaubt",
+                    503: "Bitcoin Core ist noch nicht bereit"
+                }
                 raise RuntimeError(messages.get(response.status, f"RPC HTTP {response.status}"))
             result = json.loads(response.read(2_000_000))
         finally:
@@ -120,31 +140,52 @@ class Core:
         fees = []
         for target in TARGETS:
             item = replies.get(f"fee{target}", {}).get("result") or {}
-            fees.append({"target": target, "actual_target": item.get("blocks"),
-                         "rate": fee_rate(item.get("feerate"))})
+            fees.append({
+                "target": target,
+                "actual_target": item.get("blocks"),
+                "rate": fee_rate(item.get("feerate"))
+            })
         return {
-            "time": utc(), "fees": fees,
-            "chain": {"height": chain.get("blocks"), "headers": chain.get("headers"),
-                      "syncing": chain.get("initialblockdownload", True),
-                      "progress": chain.get("verificationprogress"), "pruned": chain.get("pruned"),
-                      "pruneheight": chain.get("pruneheight"), "disk_bytes": chain.get("size_on_disk"),
-                      "network": chain.get("chain"), "block_time": chain.get("time"),
-                      "difficulty": chain.get("difficulty"), "prune_target": chain.get("prune_target_size"),
-                      "automatic_pruning": chain.get("automatic_pruning")},
-            "mempool": {"transactions": pool.get("size"), "virtual_bytes": pool.get("bytes"),
-                        "memory": pool.get("usage"), "capacity": pool.get("maxmempool"),
-                        "total_fees_btc": pool.get("total_fee"),
-                        "minimum": fee_rate(pool.get("mempoolminfee")),
-                        "relay": fee_rate(pool.get("minrelaytxfee")),
-                        "incremental": fee_rate(pool.get("incrementalrelayfee"))},
-            "network": {"connections": net.get("connections"), "inbound": net.get("connections_in"),
-                        "outbound": net.get("connections_out"), "version": net.get("subversion"),
-                        "protocol_version": net.get("protocolversion"),
-                        "local_services": net.get("localservicesnames"),
-                        "local_relay": net.get("localrelay"),
-                        "network_active": net.get("networkactive"),
-                        "sent": traffic.get("totalbytessent"), "received": traffic.get("totalbytesrecv"),
-                        "traffic_time": traffic.get("timemillis"), "uploadtarget": traffic.get("uploadtarget")},
+            "time": utc(),
+            "fees": fees,
+            "chain": {
+                "height": chain.get("blocks"),
+                "headers": chain.get("headers"),
+                "syncing": chain.get("initialblockdownload", True),
+                "progress": chain.get("verificationprogress"),
+                "pruned": chain.get("pruned"),
+                "pruneheight": chain.get("pruneheight"),
+                "disk_bytes": chain.get("size_on_disk"),
+                "network": chain.get("chain"),
+                "block_time": chain.get("time"),
+                "difficulty": chain.get("difficulty"),
+                "prune_target": chain.get("prune_target_size"),
+                "automatic_pruning": chain.get("automatic_pruning")
+            },
+            "mempool": {
+                "transactions": pool.get("size"),
+                "virtual_bytes": pool.get("bytes"),
+                "memory": pool.get("usage"),
+                "capacity": pool.get("maxmempool"),
+                "total_fees_btc": pool.get("total_fee"),
+                "minimum": fee_rate(pool.get("mempoolminfee")),
+                "relay": fee_rate(pool.get("minrelaytxfee")),
+                "incremental": fee_rate(pool.get("incrementalrelayfee"))
+            },
+            "network": {
+                "connections": net.get("connections"),
+                "inbound": net.get("connections_in"),
+                "outbound": net.get("connections_out"),
+                "version": net.get("subversion"),
+                "protocol_version": net.get("protocolversion"),
+                "local_services": net.get("localservicesnames"),
+                "local_relay": net.get("localrelay"),
+                "network_active": net.get("networkactive"),
+                "sent": traffic.get("totalbytessent"),
+                "received": traffic.get("totalbytesrecv"),
+                "traffic_time": traffic.get("timemillis"),
+                "uploadtarget": traffic.get("uploadtarget")
+            },
         }
 
 
@@ -164,20 +205,43 @@ def aggregate(data, market, extra, timestamp):
     if avg_size is None:
         avg_size = divide(pool["virtual_bytes"], pool["transactions"])
     result = {
-        "ts": timestamp, "time": data["time"],
-        "transactions": pool["transactions"], "vbytes": pool["virtual_bytes"],
-        "memory_mb": divide(pool["memory"], 1e6), "min_fee": pool["minimum"], "relay_fee": pool["relay"],
+        "ts": timestamp,
+        "time": data["time"],
+        "transactions": pool["transactions"],
+        "vbytes": pool["virtual_bytes"],
+        "memory_mb": divide(pool["memory"], 1e6),
+        "min_fee": pool["minimum"],
+        "relay_fee": pool["relay"],
         "average_fee": divide(pool["total_fees_btc"], pool["virtual_bytes"], 1e8),
-        "fees_btc": pool["total_fees_btc"], "blocks_waiting": divide(pool["virtual_bytes"], 1e6),
-        "avg_tx_vb": avg_size, "down_mbps": net.get("down_mbps"), "up_mbps": net.get("up_mbps"),
-        "peers": net["connections"], "inbound": net["inbound"], "outbound": net["outbound"],
+        "fees_btc": pool["total_fees_btc"],
+        "blocks_waiting": divide(pool["virtual_bytes"], 1e6),
+        "avg_tx_vb": avg_size,
+        "down_mbps": net.get("down_mbps"),
+        "up_mbps": net.get("up_mbps"),
+        "peers": net["connections"],
+        "inbound": net["inbound"],
+        "outbound": net["outbound"],
         "ping_ms": peer.get("median_ping_ms") if peer else None,
         "peer_age_min": peer.get("average_age_min") if peer else None,
-        "difficulty": chain.get("difficulty"), "height": chain.get("height"),
-        "prune_height": chain.get("pruneheight"), "verification_pct": divide(chain.get("progress"), 1, 100),
-        "mempool_pct": divide(pool["memory"], pool["capacity"], 100), "incremental_fee": pool.get("incremental"),
-        "sent_gb": divide(net["sent"], 1e9), "received_gb": divide(net["received"], 1e9),
+        "difficulty": chain.get("difficulty"),
+        "height": chain.get("height"),
+        "prune_height": chain.get("pruneheight"),
+        "verification_pct": divide(
+            chain.get("progress"),
+            1,
+            100
+        ),
+        "mempool_pct": divide(
+            pool["memory"],
+            pool["capacity"],
+            100
+        ),
+        "incremental_fee": pool.get("incremental"),
+        "sent_gb": divide(net["sent"], 1e9),
+        "received_gb": divide(net["received"], 1e9),
         "version_count": len(peer["versions"]) if peer else None,
+        "chain_synced": int(not chain["syncing"]),
+        "block_header_time": chain.get("block_time"),
         "block_age_min": max(0, (timestamp - chain["block_time"]) / 60) if number(chain.get("block_time")) is not None else None,
         "prune_gb": divide(chain["disk_bytes"], 1e9),
         "prune_target_gb": divide(chain.get("prune_target"), 1e9),
@@ -187,9 +251,9 @@ def aggregate(data, market, extra, timestamp):
     if peer is not None:
         relay = peer_relay_summary(peer["peers"], pool["relay"])
         for src, dst in (("low", "peer_filter_low"), ("high", "peer_filter_high"),
-                         ("none", "peer_filter_none"), ("off", "peer_relay_off"),
-                         ("unknown", "peer_filter_unknown"), ("relay_enabled", "peer_relay_on"),
-                         ("median_filter", "peer_filter_median")):
+            ("none", "peer_filter_none"), ("off", "peer_relay_off"),
+            ("unknown", "peer_filter_unknown"), ("relay_enabled", "peer_relay_on"),
+            ("median_filter", "peer_filter_median")):
             result[dst] = relay[src]
     for f in data["fees"]:
         result["fee" + str(f["target"])] = f["rate"]
@@ -267,15 +331,23 @@ class State:
 
     def response(self):
         with self.lock:
-            result = {"connected": self.error is None, "error": self.error,
-                      "snapshot": self.latest, "history": list(self.history), "refresh_seconds": POLL}
+            result = {
+                "connected": self.error is None,
+                "error": self.error,
+                "snapshot": self.latest,
+                "history": list(self.history),
+                "refresh_seconds": POLL
+            }
         result["market"] = self.price.response()
         result["extra"] = self.extra.response() if self.extra else {}
         peer_section = result["extra"].get("peer", {})
         peer = peer_section.get("data")
         pool = (result.get("snapshot") or {}).get("mempool") or {}
         result["peer_relay"] = peer_relay_summary(peer["peers"], pool.get("relay")) if peer is not None else None
-        result["database"] = self.database.status() if self.database else {"available": False, "error": "Historie nicht eingerichtet."}
+        result["database"] = self.database.status() if self.database else {
+            "available": False,
+            "error": "Historie nicht eingerichtet."
+        }
         return result
 
     def historical(self, period, metric, **kwargs):
@@ -283,9 +355,18 @@ class State:
             return self.database.query(period, metric, **kwargs)
         now = int(time.time())
         start, end = history_window(period, now, kwargs.get("start"), kwargs.get("end"))
-        return {"points": [], "resolution": kwargs.get("smooth", 0), "start": start, "end": end,
-                "metric": metric, "period": period, "error": "Historie nicht eingerichtet.",
-                "overview": False, "raw_count": 0, "smooth": kwargs.get("smooth", 0)}
+        return {
+            "points": [],
+            "resolution": kwargs.get("smooth", 0),
+            "start": start,
+            "end": end,
+            "metric": metric,
+            "period": period,
+            "error": "Historie nicht eingerichtet.",
+            "overview": False,
+            "raw_count": 0,
+            "smooth": kwargs.get("smooth", 0)
+        }
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -298,7 +379,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Security-Policy",
-                         "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
         self.end_headers()
         self.wfile.write(data)
 
@@ -308,11 +389,32 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             self.send_content(self.server.index, "text/html; charset=utf-8")
         elif path == "/api/status":
-            self.send_content(json.dumps(self.server.state.response(), allow_nan=False).encode(), "application/json")
+            self.send_content(
+                json.dumps(self.server.state.response(), allow_nan=False).encode(),
+                "application/json"
+            )
         elif path == "/api/resources":
             db = self.server.state.database
             payload = db.resources() if db else {"error": "Historie nicht eingerichtet."}
             self.send_content(json.dumps(payload, allow_nan=False).encode(), "application/json")
+        elif path == "/api/blocks":
+            params = parse_qs(parsed.query)
+            period = params.get("range", ["24h"])[0]
+            try:
+                smooth = int(params.get("smooth", ["0"])[0])
+                session = int(params["session"][0]) if "session" in params else None
+                if period not in BLOCK_RANGES or smooth not in SMOOTHINGS:
+                    raise ValueError("Invalid block statistics query")
+                db = self.server.state.database
+                payload = db.blocks(
+                    period,
+                    smooth,
+                    session
+                ) if db else {"error": "Historie nicht eingerichtet."}
+            except (ValueError, KeyError, OverflowError):
+                self.send_content(b'{"error":"Ungueltige Auswahl"}', "application/json", 400)
+            else:
+                self.send_content(json.dumps(payload, allow_nan=False).encode(), "application/json")
         elif path == "/api/history":
             params = parse_qs(parsed.query)
             period = params.get("range", ["24h"])[0]
@@ -324,14 +426,25 @@ class Handler(BaseHTTPRequestHandler):
                 session = int(params["session"][0]) if "session" in params else None
                 if period not in RANGES or metric not in METRICS or smooth not in SMOOTHINGS:
                     raise ValueError("Invalid history query")
-                payload = self.server.state.historical(period, metric, start=start, end=end, smooth=smooth, session=session)
+                payload = self.server.state.historical(
+                    period,
+                    metric,
+                    start=start,
+                    end=end,
+                    smooth=smooth,
+                    session=session
+                )
             except (ValueError, KeyError, OverflowError):
                 self.send_content(b'{"error":"Ungueltige Auswahl"}', "application/json", 400)
             else:
                 self.send_content(json.dumps(payload, allow_nan=False).encode(), "application/json")
         elif path == "/health":
             ok = self.server.state.response()["connected"]
-            self.send_content(b'{"ok":true}' if ok else b'{"ok":false}', "application/json", 200 if ok else 503)
+            self.send_content(
+                b'{"ok":true}' if ok else b'{"ok":false}',
+                "application/json",
+                200 if ok else 503
+            )
         else:
             self.send_content(b"Not found", "text/plain", 404)
 
@@ -341,14 +454,26 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    core = Core(os.environ["CORE_HOST"], int(os.environ.get("CORE_PORT", "8332")),
-                os.environ["CORE_USER"], os.environ["CORE_PASSWORD"])
-    price = PriceFeed(enabled=os.environ.get("PRICE_ENABLED", "1").lower() not in ("0", "false", "no", "off"))
+    core = Core(
+        os.environ["CORE_HOST"],
+        int(os.environ.get("CORE_PORT", "8332")),
+        os.environ["CORE_USER"],
+        os.environ["CORE_PASSWORD"],
+    )
+    price = PriceFeed(enabled=os.environ.get("PRICE_ENABLED", "1").lower() not in (
+        "0",
+        "false",
+        "no",
+        "off"
+    ))
     database = HistoryDB(DB_PATH)
     extra = ExtraStats(core, database)
     state = State(core, price, database, extra)
-    server = ThreadingHTTPServer((os.environ.get("BIND_HOST", "127.0.0.1"),
-                                 int(os.environ.get("WEB_PORT", "8080"))), Handler)
+    address = (
+        os.environ.get("BIND_HOST", "127.0.0.1"),
+        int(os.environ.get("WEB_PORT", "8080")),
+    )
+    server = ThreadingHTTPServer(address, Handler)
     server.index = (Path(__file__).parent / "index.html").read_bytes()
     server.state = state
     threading.Thread(target=state.loop, daemon=True).start()

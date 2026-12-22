@@ -6,10 +6,11 @@ import json
 import logging
 import math
 import statistics
-from historydb import TRAFFIC_GROUPS
 import threading
 import time
 from datetime import datetime, timezone
+
+from historydb import TRAFFIC_GROUPS
 
 LOG = logging.getLogger("nodeblick")
 PEER_INTERVAL = 60
@@ -37,7 +38,12 @@ def rpc_request(core, method, params, timeout):
     try:
         # Keep these separate: a restricted whitelist can deny an entire batch.
         req = {"jsonrpc": "2.0", "id": method, "method": method, "params": params}
-        conn.request("POST", "/", json.dumps(req), {"Authorization": core.auth, "Content-Type": "application/json"})
+        conn.request(
+            "POST",
+            "/",
+            json.dumps(req),
+            {"Authorization": core.auth, "Content-Type": "application/json"}
+        )
         response = conn.getresponse()
         if response.status != 200:
             if response.status == 403:
@@ -86,8 +92,13 @@ def peer_relay_summary(peers, local_relay):
                     counts["low"] += 1
                 else:
                     counts["high"] += 1
-    return {**counts, "threshold": threshold, "total": len(peers), "relay_enabled": enabled,
-            "median_filter": statistics.median(positives) if positives else None}
+    return {
+        **counts,
+        "threshold": threshold,
+        "total": len(peers),
+        "relay_enabled": enabled,
+        "median_filter": statistics.median(positives) if positives else None
+    }
 
 
 def peer_stats(core):
@@ -110,33 +121,63 @@ def peer_stats(core):
         # Core reports BIP133 filter in BTC/kvB (satoshis per kvB internally).
         fee_filter = nonnegative(p.get("minfeefilter"))
         services = p.get("servicesnames")
-        flags = list(dict.fromkeys(str(x)[:48] for x in services[:32] if isinstance(x, str))) if isinstance(services, list) else None
-        if number(p.get("id")) is not None and conntime is not None and all(isinstance(p.get(k), dict) for k in ("bytessent_per_msg", "bytesrecv_per_msg")):
-            counters[(p["id"], conntime)] = {direction: {k[:32]: v for k, v in p[field].items() if nonnegative(v) is not None} for direction, field in (("sent", "bytessent_per_msg"), ("received", "bytesrecv_per_msg"))}
-        peers.append({"id": p.get("id"), "inbound": bool(p.get("inbound")),
-                      "version": str(p.get("subver") or "—")[:128],
-                      "network": str(p.get("network") or "—")[:24],
-                      "transport": str(p.get("transport_protocol_type") or "—")[:16],
-                      "ping_ms": ping * 1000 if ping is not None and ping >= 0 else None,
-                      "conntime": conntime,
-                      "age_min": max(0, (time.time() - conntime) / 60) if conntime is not None else None,
-                      "sent": number(p.get("bytessent")), "received": number(p.get("bytesrecv")),
-                      "fee_filter": round(fee_filter * 100_000, 4) if fee_filter is not None else None,
-                      "relaytxes": p["relaytxes"] if isinstance(p.get("relaytxes"), bool) else None,
-                      "services": flags,
-                      "service_bits": str(p["services"])[:32] if isinstance(p.get("services"), str) else None,
-                      "connection_type": str(p.get("connection_type") or "—")[:48],
-                      "synced_blocks": nonnegative(p.get("synced_blocks")),
-                      "last_transaction": positive_timestamp(p.get("last_transaction")),
-                      "last_block": positive_timestamp(p.get("last_block"))})
+        flags = None
+        if isinstance(services, list):
+            flags = list(dict.fromkeys(
+                str(flag)[:48] for flag in services[:32]
+                if isinstance(flag, str)
+            ))
+
+        message_fields = (
+            ("sent", "bytessent_per_msg"),
+            ("received", "bytesrecv_per_msg"),
+        )
+        has_counters = (
+            number(p.get("id")) is not None
+            and conntime is not None
+            and all(isinstance(p.get(field), dict) for _, field in message_fields)
+        )
+        if has_counters:
+            counters[(p["id"], conntime)] = {
+                direction: {
+                    key[:32]: value
+                    for key, value in p[field].items()
+                    if nonnegative(value) is not None
+                }
+                for direction, field in message_fields
+            }
+        peers.append({
+            "id": p.get("id"),
+            "inbound": bool(p.get("inbound")),
+            "version": str(p.get("subver") or "—")[:128],
+            "network": str(p.get("network") or "—")[:24],
+            "transport": str(p.get("transport_protocol_type") or "—")[:16],
+            "ping_ms": ping * 1000 if ping is not None and ping >= 0 else None,
+            "conntime": conntime,
+            "age_min": max(0, (time.time() - conntime) / 60) if conntime is not None else None,
+            "sent": number(p.get("bytessent")),
+            "received": number(p.get("bytesrecv")),
+            "fee_filter": round(fee_filter * 100_000, 4) if fee_filter is not None else None,
+            "relaytxes": p["relaytxes"] if isinstance(p.get("relaytxes"), bool) else None,
+            "services": flags,
+            "service_bits": str(p["services"])[:32] if isinstance(p.get("services"), str) else None,
+            "connection_type": str(p.get("connection_type") or "—")[:48],
+            "synced_blocks": nonnegative(p.get("synced_blocks")),
+            "last_transaction": positive_timestamp(p.get("last_transaction")),
+            "last_block": positive_timestamp(p.get("last_block"))
+        })
     pings = [p["ping_ms"] for p in peers if p["ping_ms"] is not None]
     ages = [p["age_min"] for p in peers if p["age_min"] is not None]
     versions = {}
     for p in peers:
         versions[p["version"]] = versions.get(p["version"], 0) + 1
-    return {"_message_counters": counters, "peers": peers, "versions": sorted(versions.items(), key=lambda row: (-row[1], row[0])),
-            "median_ping_ms": statistics.median(pings) if pings else None,
-            "average_age_min": statistics.mean(ages) if ages else None}
+    return {
+        "_message_counters": counters,
+        "peers": peers,
+        "versions": sorted(versions.items(), key=lambda row: (-row[1], row[0])),
+        "median_ping_ms": statistics.median(pings) if pings else None,
+        "average_age_min": statistics.mean(ages) if ages else None
+    }
 
 
 class JsonStream:
@@ -261,9 +302,12 @@ def histogram_stream(response):
         raise RPCError("Unvollständige Gebührenverteilung.")
     if reader.peek():
         raise ValueError("Trailing RPC JSON")
-    return {"bins": bins, "transactions": valid,
-            "recent_count": len(recent),
-            "recent_avg_vb": statistics.mean(row[2] for row in recent) if recent else None}
+    return {
+        "bins": bins,
+        "transactions": valid,
+        "recent_count": len(recent),
+        "recent_avg_vb": statistics.mean(row[2] for row in recent) if recent else None
+    }
 
 
 def histogram(core):
@@ -279,7 +323,17 @@ def message_group(name):
         return "block"
     if name == "tx":
         return "tx"
-    if name in ("inv", "getdata", "notfound", "headers", "getheaders", "getblocks", "getblocktxn", "sendheaders", "sendcmpct"):
+    if name in (
+        "inv",
+        "getdata",
+        "notfound",
+        "headers",
+        "getheaders",
+        "getblocks",
+        "getblocktxn",
+        "sendheaders",
+        "sendcmpct"
+    ):
         return "inventory"
     if name in ("addr", "addrv2", "getaddr"):
         return "addresses"
@@ -314,7 +368,14 @@ class MessageTraffic:
         for d in totals:
             for k, v in totals[d].items():
                 groups[f"{d}_{message_group(k)}"] += v
-        return {"ts": ts, "seconds": ts-old[0], "matched": matched, "peers": len(counters), "messages": totals, **groups}
+        return {
+            "ts": ts,
+            "seconds": ts-old[0],
+            "matched": matched,
+            "peers": len(counters),
+            "messages": totals,
+            **groups
+        }
 
 
 class ExtraStats:
@@ -349,7 +410,15 @@ class ExtraStats:
                 result["message_traffic"] = point
                 if point and self.database:
                     self.database.write_peer_traffic(point)
-        except (RPCError, OSError, ValueError, TypeError, KeyError, AttributeError, http.client.HTTPException) as err:
+        except (
+            RPCError,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            AttributeError,
+            http.client.HTTPException
+        ) as err:
             if key == "peer":
                 self.message_traffic.previous = None
             message = str(err) if isinstance(err, RPCError) else "Daten momentan nicht verfügbar."
@@ -378,6 +447,11 @@ class ExtraStats:
             for key, interval in (("peer", PEER_INTERVAL), ("histogram", HISTOGRAM_INTERVAL)):
                 timestamp = self.success[key]
                 stale = not self.connected or self.syncing or self.errors[key] is not None or timestamp is None or time.monotonic() - timestamp > 2 * interval
-                result[key] = {"data": self.data[key], "error": self.errors[key], "updated": self.times[key],
-                               "stale": stale, "refresh_seconds": interval}
+                result[key] = {
+                    "data": self.data[key],
+                    "error": self.errors[key],
+                    "updated": self.times[key],
+                    "stale": stale,
+                    "refresh_seconds": interval
+                }
             return result
