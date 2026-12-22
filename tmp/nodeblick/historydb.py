@@ -2,6 +2,7 @@
 import contextlib
 import logging
 import sqlite3
+import math
 import time
 from pathlib import Path
 
@@ -22,6 +23,9 @@ METRICS = (
     "height", "prune_height", "verification_pct", "mempool_pct", "incremental_fee", "sent_gb", "received_gb", "version_count",
     "btc_eur", "fee_bin0", "fee_bin1", "fee_bin2", "fee_bin3", "fee_bin4", "fee_bin5", "fee_bin6",
 )
+
+TRAFFIC_GROUPS = ("block", "tx", "inventory", "addresses", "other")
+TRAFFIC_COLUMNS = tuple(f"{direction}_{group}" for direction in ("sent", "received") for group in TRAFFIC_GROUPS)
 
 
 class HistoryDB:
@@ -61,6 +65,7 @@ class HistoryDB:
                 for key in METRICS:
                     if key not in existing:
                         db.execute(f"ALTER TABLE samples ADD COLUMN {key} REAL")
+                db.execute("CREATE TABLE IF NOT EXISTS peer_traffic (ts INTEGER PRIMARY KEY, seconds REAL, " + ", ".join(f"{key} REAL" for key in TRAFFIC_COLUMNS) + ")")
             self.available, self.error = True, None
         except (sqlite3.Error, OSError):
             self._failed("Historien-Datenbank nicht verfügbar.")
@@ -74,12 +79,14 @@ class HistoryDB:
         # Bound each deletion transaction; free pages are reused, not vacuumed.
         db.execute("DELETE FROM samples WHERE ts IN (SELECT ts FROM samples WHERE ts < ? ORDER BY ts LIMIT 2000)",
                    (now - RETENTION_SECONDS,))
+        db.execute("DELETE FROM peer_traffic WHERE ts IN (SELECT ts FROM peer_traffic WHERE ts < ? ORDER BY ts LIMIT 2000)", (now - RETENTION_SECONDS,))
         db.commit()
         pages = db.execute("PRAGMA page_count").fetchone()[0]
         free = db.execute("PRAGMA freelist_count").fetchone()[0]
         limit = db.execute("PRAGMA max_page_count").fetchone()[0]
         if pages - free >= limit * .90:
             db.execute("DELETE FROM samples WHERE ts IN (SELECT ts FROM samples ORDER BY ts LIMIT 2000)")
+            db.execute("DELETE FROM peer_traffic WHERE ts IN (SELECT ts FROM peer_traffic ORDER BY ts LIMIT 2000)")
             db.commit()
 
     def write(self, point):
@@ -109,6 +116,51 @@ class HistoryDB:
             self.error = None
         except (sqlite3.Error, OSError):
             self._failed("Historie konnte nicht gespeichert werden; Live-Daten bleiben verfügbar.")
+
+    def write_peer_traffic(self, point):
+        if not self.available or not point:
+            return
+        try:
+            values = [point["ts"], point["seconds"]] + [point.get(key, 0) for key in TRAFFIC_COLUMNS]
+            with self.connect(write=True) as db, db:
+                db.execute(f"INSERT OR REPLACE INTO peer_traffic (ts,seconds,{','.join(TRAFFIC_COLUMNS)}) VALUES ({','.join('?' for _ in values)})", values)
+        except (sqlite3.Error, OSError):
+            LOG.warning("Peer-Traffic-Historie konnte nicht gespeichert werden.")
+
+    def resources(self, now=None):
+        now = int(time.time()) if now is None else int(now)
+        start = now - 86400
+        result = {"start": start, "end": now, "seconds": 0, "sent_gb": None, "received_gb": None,
+                  "rates": {}, "hours": [{"ts": start + i*3600, "sent_gb": None, "received_gb": None} for i in range(24)],
+                  "peer_traffic": None, "error": self.error}
+        if not self.available:
+            return result
+        try:
+            with self.connect() as db:
+                rows = db.execute("SELECT ts,sent_gb,received_gb,up_mbps,down_mbps FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts", (start, now)).fetchall()
+                peer = db.execute("SELECT SUM(seconds), " + ", ".join(f"SUM({k})" for k in TRAFFIC_COLUMNS) + " FROM peer_traffic WHERE ts - seconds >= ? AND ts <= ?", (start, now)).fetchone()
+            for index, direction in ((3, "up"), (4, "down")):
+                values = sorted(r[index] for r in rows if r[index] is not None and r[index] >= 0)
+                if values:
+                    result["rates"][direction] = {"avg": sum(values)/len(values), "p95": values[math.ceil(.95*len(values))-1], "peak": values[-1], "samples": len(values)}
+            for a, b in zip(rows, rows[1:]):
+                dt = b[0] - a[0]
+                if not 0 < dt <= 180 or any(v is None or v < 0 for v in (*a[1:3], *b[1:3])) or b[1] < a[1] or b[2] < a[2]:
+                    continue
+                result["seconds"] += dt
+                for k, i in (("sent_gb", 1), ("received_gb", 2)):
+                    delta = b[i] - a[i]
+                    result[k] = (result[k] or 0) + delta
+                    # Split an interval proportionally across hourly boundaries.
+                    for h in result["hours"]:
+                        overlap = max(0, min(b[0], h["ts"]+3600) - max(a[0], h["ts"]))
+                        if overlap:
+                            h[k] = (h[k] or 0) + delta * overlap/dt
+            if peer and peer[0] is not None:
+                result["peer_traffic"] = {"seconds": peer[0], **dict(zip(TRAFFIC_COLUMNS, peer[1:]))}
+        except (sqlite3.Error, OSError):
+            result["error"] = "Ressourcenhistorie momentan nicht lesbar."
+        return result
 
     def query(self, period, metric, before=None):
         seconds, resolution = RANGES[period]

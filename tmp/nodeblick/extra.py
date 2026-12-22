@@ -6,6 +6,7 @@ import json
 import logging
 import math
 import statistics
+from historydb import TRAFFIC_GROUPS
 import threading
 import time
 from datetime import datetime, timezone
@@ -101,6 +102,7 @@ def peer_stats(core):
     if envelope.get("id") != "getpeerinfo" or envelope.get("error") or not isinstance(envelope.get("result"), list):
         raise RPCError("getpeerinfo nicht verfügbar.")
     peers = []
+    counters = {}
     for p in envelope["result"]:
         if not isinstance(p, dict):
             continue
@@ -109,6 +111,8 @@ def peer_stats(core):
         fee_filter = nonnegative(p.get("minfeefilter"))
         services = p.get("servicesnames")
         flags = list(dict.fromkeys(str(x)[:48] for x in services[:32] if isinstance(x, str))) if isinstance(services, list) else None
+        if number(p.get("id")) is not None and conntime is not None and all(isinstance(p.get(k), dict) for k in ("bytessent_per_msg", "bytesrecv_per_msg")):
+            counters[(p["id"], conntime)] = {direction: {k[:32]: v for k, v in p[field].items() if nonnegative(v) is not None} for direction, field in (("sent", "bytessent_per_msg"), ("received", "bytesrecv_per_msg"))}
         peers.append({"id": p.get("id"), "inbound": bool(p.get("inbound")),
                       "version": str(p.get("subver") or "—")[:128],
                       "network": str(p.get("network") or "—")[:24],
@@ -130,7 +134,7 @@ def peer_stats(core):
     versions = {}
     for p in peers:
         versions[p["version"]] = versions.get(p["version"], 0) + 1
-    return {"peers": peers, "versions": sorted(versions.items(), key=lambda row: (-row[1], row[0])),
+    return {"_message_counters": counters, "peers": peers, "versions": sorted(versions.items(), key=lambda row: (-row[1], row[0])),
             "median_ping_ms": statistics.median(pings) if pings else None,
             "average_age_min": statistics.mean(ages) if ages else None}
 
@@ -270,9 +274,54 @@ def histogram(core):
         conn.close()
 
 
+def message_group(name):
+    if name in ("block", "cmpctblock", "blocktxn"):
+        return "block"
+    if name == "tx":
+        return "tx"
+    if name in ("inv", "getdata", "notfound", "headers", "getheaders", "getblocks", "getblocktxn", "sendheaders", "sendcmpct"):
+        return "inventory"
+    if name in ("addr", "addrv2", "getaddr"):
+        return "addresses"
+    return "other"
+
+
+class MessageTraffic:
+    def __init__(self):
+        self.previous = None
+
+    def update(self, ts, counters):
+        old = self.previous
+        self.previous = (ts, counters)
+        if old is None or not 0 < ts-old[0] <= 180:
+            return None
+        shared = old[1].keys() & counters.keys()
+        if not shared:
+            return None
+        totals = {d: {} for d in ("sent", "received")}
+        matched = 0
+        for key in shared:
+            before, after = old[1][key], counters[key]
+            if any(after[d].get(k, 0) < v for d in totals for k, v in before[d].items()):
+                continue
+            matched += 1
+            for d in totals:
+                for k, v in after[d].items():
+                    totals[d][k] = totals[d].get(k, 0) + v - before[d].get(k, 0)
+        if not matched:
+            return None
+        groups = {f"{d}_{g}": 0 for d in totals for g in TRAFFIC_GROUPS}
+        for d in totals:
+            for k, v in totals[d].items():
+                groups[f"{d}_{message_group(k)}"] += v
+        return {"ts": ts, "seconds": ts-old[0], "matched": matched, "peers": len(counters), "messages": totals, **groups}
+
+
 class ExtraStats:
-    def __init__(self, core):
+    def __init__(self, core, database=None):
         self.core = core
+        self.database = database
+        self.message_traffic = MessageTraffic()
         self.lock = threading.Lock()
         self.count = None
         self.syncing = True
@@ -295,7 +344,14 @@ class ExtraStats:
             if key == "histogram" and (count is None or count > HISTOGRAM_MAX_TXS):
                 raise RPCError("Gebührenverteilung pausiert: über 150.000 Transaktionen.")
             result = peer_stats(self.core) if key == "peer" else histogram(self.core)
+            if key == "peer":
+                point = self.message_traffic.update(int(time.time()), result.pop("_message_counters", {}))
+                result["message_traffic"] = point
+                if point and self.database:
+                    self.database.write_peer_traffic(point)
         except (RPCError, OSError, ValueError, TypeError, KeyError, AttributeError, http.client.HTTPException) as err:
+            if key == "peer":
+                self.message_traffic.previous = None
             message = str(err) if isinstance(err, RPCError) else "Daten momentan nicht verfügbar."
             with self.lock:
                 if message != self.errors[key]:

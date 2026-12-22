@@ -144,7 +144,7 @@ class Core:
                         "local_relay": net.get("localrelay"),
                         "network_active": net.get("networkactive"),
                         "sent": traffic.get("totalbytessent"), "received": traffic.get("totalbytesrecv"),
-                        "traffic_time": traffic.get("timemillis")},
+                        "traffic_time": traffic.get("timemillis"), "uploadtarget": traffic.get("uploadtarget")},
         }
 
 
@@ -311,6 +311,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send_content(self.server.index, "text/html; charset=utf-8")
         elif path == "/api/status":
             self.send_content(json.dumps(self.server.state.response(), allow_nan=False).encode(), "application/json")
+        elif path == "/api/resources":
+            db = self.server.state.database
+            payload = db.resources() if db else {"error": "Historie nicht eingerichtet."}
+            self.send_content(json.dumps(payload, allow_nan=False).encode(), "application/json")
         elif path == "/api/history":
             params = parse_qs(parsed.query)
             period = params.get("range", ["24h"])[0]
@@ -336,7 +340,7 @@ def main():
                 os.environ["CORE_USER"], os.environ["CORE_PASSWORD"])
     price = PriceFeed(enabled=os.environ.get("PRICE_ENABLED", "1").lower() not in ("0", "false", "no", "off"))
     database = HistoryDB(DB_PATH)
-    extra = ExtraStats(core)
+    extra = ExtraStats(core, database)
     state = State(core, price, database, extra)
     server = ThreadingHTTPServer((os.environ.get("BIND_HOST", "127.0.0.1"),
                                  int(os.environ.get("WEB_PORT", "8080"))), Handler)

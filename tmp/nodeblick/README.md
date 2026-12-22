@@ -136,3 +136,38 @@ Auf der Bitcoin-VM die ausschließlich für Nodeblick eingetragenen rpcauth/rpcw
 - Bitcoin Core Peer-Statistiken: https://bitcoincore.org/en/doc/32.0.0/rpc/network/getpeerinfo/
 - Bitcoin Core Mempool-Details: https://bitcoincore.org/en/doc/32.0.0/rpc/blockchain/getrawmempool/
 - Bitcoin Core RPC-Sicherheit: https://github.com/bitcoin/bitcoin/blob/master/doc/JSON-RPC-interface.md
+
+## Reiter und Ressourcenanalyse
+
+Nodeblick trennt Gebühren, Mempool, Peers, Netzwerk, Blockchain,
+Ressourcen und den allgemeinen Verlauf. Jeder Fachbereich bietet
+eigene Diagramme mit auswählbaren Messgrößen und Zeiträumen; Live-Werte
+sind orange, ältere SQLite-Messwerte violett. Fehlende Messzeiten werden
+nicht interpoliert. Die Peer-Softwaregrafik zeigt die zwölf häufigsten
+Versionsstrings und fasst weitere zusammen.
+
+Unter **Ressourcen** lassen sich Download, Upload und eine selbst
+gewählte Peer-Referenz vergleichen (Voreinstellung 1000/100 Mbit/s,
+200 Peers). Diese Eingaben werden im Browser gespeichert und ändern
+weder Bitcoin Core noch seine Konfiguration; die tatsächliche
+maxconnections-Einstellung wird nicht ausgelesen. P95 und Maximalwert
+beziehen sich auf gespeicherte Ratenmessungen, nicht auf exakte
+Netzwerkspitzen. Rollierende 24-Stunden-Volumina werden aus Zähler-
+differenzen abgeleitet; Rücksprünge und Lücken über 180 Sekunden werden
+ausgelassen. Die Abdeckung wird angezeigt. Upload-Ziel und Status
+stammen aus getnettotals; es handelt sich nicht um ein hartes
+Bandbreitenlimit.
+
+Die P2P-Nachrichtentypen aus getpeerinfo werden alle 60 Sekunden
+verglichen. Nur unverändert beobachtete Peer-Verbindungen mit
+monoton steigenden Zählern werden berücksichtigt; kurzlebige Peers
+und Protokoll-Overhead können fehlen. Die Statistik ist deshalb eine
+Teilmenge des gesamten Node-Traffics. Kategorien werden als Aggregate
+in derselben SQLite-Datenbank gespeichert, ohne IPs oder individuelle
+Peer-IDs. Historische Nachrichtentypen beginnen mit Installation dieses
+Updates; frühere Werte können nicht nachträglich rekonstruiert werden.
+Die vorhandene Historie bleibt erhalten. Das Gesamtlimit von 900 MiB
+und die Aufbewahrung von 365 Tagen gelten weiterhin.
+
+Das Update erfordert keine weiteren RPC-Methoden und keine Änderungen
+an bitcoin.conf, /etc/nodeblick.env oder der bestehenden Service-Unit.
