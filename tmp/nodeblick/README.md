@@ -160,7 +160,7 @@ Rechte die ursprünglichen Kennzahlen nicht beeinträchtigen.
   aggregierten Kategorien werden ebenfalls in der SQLite-Historie gespeichert, jeweils bezogen auf
   das eigene Relay-Minimum zum Messzeitpunkt. Die neuen Spalten werden automatisch und ohne Verlust
   vorhandener Historie ergänzt.
-- Die Gebührenverteilung wird alle 180 Sekunden über getrawmempool true ermittelt. Es werden
+- Die Gebührenverteilung wird alle 30 Sekunden über getrawmempool true ermittelt. Es werden
   Basisgebühren je BIP141-vB verwendet, nicht die paketübergreifende Mining-Priorisierung. Um Node
   und LXC bei sehr großen Mempools zu schonen, pausiert die Detailabfrage bei mehr als 150.000
   Transaktionen oder über 160 MiB RPC-Antwort. Die vorherige Auswertung wird als veraltet angezeigt.
