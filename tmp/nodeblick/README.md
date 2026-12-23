@@ -95,8 +95,9 @@ sat/vB umgerechnet und sind keine Bestätigungsgarantie. Wenn die Node neu synch
 Gebührenstatistik noch nicht ausreicht, fehlen einzelne Schätzungen. Orange kennzeichnet
 ausschließlich Messwerte seit dem Öffnen der aktuellen Browserseite, auch wenn sie bereits in SQLite
 liegen. Ältere Werte sind violett; die Farbe ändert nichts an der Speicherung. Bei einer
-Verbindungsstörung wird der letzte Messwert sichtbar als veraltet markiert. Der Browser erhält keine
-RPC-Zugangsdaten.
+Verbindungsstörung wird der letzte Messwert sichtbar als veraltet markiert. Der Browser holt aktuelle
+Daten nur alle 30 Sekunden ab; der RAM-Puffer liefert dabei alle vollständigen 15-Sekunden-Messpunkte
+für die Diagramme. Der Browser erhält keine RPC-Zugangsdaten.
 
 ## 4. Bestehendes Dashboard aktualisieren
 

@@ -1273,7 +1273,7 @@ footer {
                 </section>
                 <div class="feecontrols">
                     <div class="hint" id="avgSource">Gesamtkosten: warte auf Transaktionsdaten</div>
-                    <div class="hint" id="feeNote">Bitcoin-Core-Schätzungen · Aktualisierung alle 15 Sekunden</div>
+                    <div class="hint" id="feeNote">Bitcoin-Core-Schätzungen · Anzeige alle 30 Sekunden aktualisiert</div>
                 </div>
                 <div class="card">
                     <div class="sectionhead">
@@ -1878,6 +1878,7 @@ const secondsByRange = {
     "1y": 31536000
 };
 const sessionStartInitial = Math.floor(Date.now() / 1000);
+const BROWSER_REFRESH_MS = 30_000;
 let sessionStart = sessionStartInitial;
 let smoothing = 0;
 let customWindow = null;
@@ -2441,7 +2442,9 @@ function render(data) {
         $("fee" + x.target).textContent = fmt(x.rate, 4);
         $("target" + x.target).textContent = x.actual_target && x.actual_target !== x.target ? "Schätzung: " + x.actual_target + " Blöcke": x.target + " Blöcke";
     });
-    $("feeNote").textContent = s.fees.some(f => f.rate == null) ? "Für einzelne Ziele liegen noch nicht genügend Beobachtungen vor.": "Bitcoin-Core-Schätzungen · Aktualisierung alle 15 Sekunden";
+    $("feeNote").textContent = s.fees.some(f => f.rate == null)
+        ? "Für einzelne Ziele liegen noch nicht genügend Beobachtungen vor."
+        : "Bitcoin-Core-Schätzungen · Anzeige alle 30 Sekunden aktualisiert";
     const p = s.mempool, n = s.network, c = s.chain;
     $("tx").textContent = fmt(p.transactions);
     $("vsize").textContent = unit(ratio(p.virtual_bytes, 1e6), "MvB", 2);
@@ -3135,7 +3138,9 @@ $("smoothing").addEventListener("change", () => {
 buildTrends("fees");
 loadTrends();
 refresh();
-setInterval(refresh, 15000);
+// The status response includes the full recent buffer, not just the latest point.
+// Refresh less often without reducing the 15-second measurement resolution.
+setInterval(refresh, BROWSER_REFRESH_MS);
         </script>
     </body>
 </html>
