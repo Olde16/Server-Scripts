@@ -1608,7 +1608,7 @@ footer {
                         <div class="kv"><span>Vollständig beobachtete Abstände</span><strong id="blockIntervalsCount">—</strong></div>
                         <div class="composition" id="blockIntervalBins"></div>
                     </details>
-                    <p class="hint">Aus erstmals beobachteten Blockhöhen (30-Sekunden-Messungen, frühere Historie 60 Sekunden), nicht dem exakten Mining-Zeitpunkt. Übersprungene Höhen, Synchronisierung und längere Ausfälle erzeugen keine künstlichen Zwischenblöcke.</p>
+                    <p class="hint">Aus erstmals beobachteten Blockhöhen (15-Sekunden-Messungen, ältere Historie 30 oder 60 Sekunden), nicht dem exakten Mining-Zeitpunkt. Übersprungene Höhen, Synchronisierung und längere Ausfälle erzeugen keine künstlichen Zwischenblöcke.</p>
                 </section>
                 <div class="resource-row">
                     <div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Seit Seitenaufruf</span></div>
@@ -2424,7 +2424,13 @@ function render(data) {
     renderHistogram(extras.histogram);
     renderPeers(extras.peer, data.peer_relay);
     const db = data.database;
-    $("dbstatus").textContent = db?.available ? "SQLite: " + dataSize(db.bytes) + " · Limit " + dataSize(db.limit_bytes) + " · " + db.retention_days + " Tage Aufbewahrung" + (db.error ? " · " + db.error: ""): (db?.error || "SQLite-Historie nicht verfügbar.");
+    $("dbstatus").textContent = db?.available
+        ? "SQLite: " + dataSize(db.bytes)
+            + " · Limit " + dataSize(db.limit_bytes)
+            + (db.interval ? " · Messintervall " + db.interval + " s" : "")
+            + " · Bis zu " + db.retention_days + " Tage Aufbewahrung"
+            + (db.error ? " · " + db.error : "")
+        : (db?.error || "SQLite-Historie nicht verfügbar.");
     history = data.history || [];
     if (activeTab === "history") chart();
     else paintTrends();

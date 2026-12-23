@@ -165,8 +165,11 @@ Rechte die ursprünglichen Kennzahlen nicht beeinträchtigen.
   Transaktionen oder über 160 MiB RPC-Antwort. Die vorherige Auswertung wird als veraltet angezeigt.
   Die JSON-Antwort wird schrittweise verarbeitet; Transaktions-IDs werden weder gespeichert noch im
   Browser angezeigt. Bei erlaubter Abfrage bleibt das Dashboard auch bei Pruning funktionsfähig.
-- SQLite speichert alle 30 Sekunden denselben Messpunkt wie der RAM-Puffer unter
-  /var/lib/nodeblick/history.sqlite3. Die Historie beginnt mit der Installation dieser Version
+- SQLite speichert bei jeder erfolgreichen 15-Sekunden-RPC-Abfrage denselben Messpunkt
+  wie der RAM-Puffer unter /var/lib/nodeblick/history.sqlite3 (bis zu 5.760 Messpunkte pro Tag).
+  Die Abfrageintervalle für Kraken, Peer-Details und Gebührenverteilung bleiben unverändert.
+  Ihre zuletzt verfügbaren, nicht veralteten Werte können daher in mehreren aufeinanderfolgenden
+  Messpunkten gleich sein. Die bestehende Historie bleibt unverändert erhalten
   (keine rückwirkend erfundenen Daten). Kein Speichern einzelner Transaktionen, Peer-Adressen oder
   RPC-Geheimnisse. Die Datenbankdatei ist auf 900 MiB beschränkt, mit Reserve für kurze
   Rollback-Journale. Ältere Werte (über 365 Tage) werden automatisch in begrenzten Stapeln entfernt;
@@ -180,7 +183,7 @@ Rechte die ursprünglichen Kennzahlen nicht beeinträchtigen.
   SQLite-Rohdaten zu verändern. Bei mehr als 25.000 Messwerten werden für weite Ansichten echte
   erste/letzte sowie minimale/maximale Werte je Zeitfenster gewählt, keine Durchschnittswerte (außer
   bei ausdrücklich gewählter Glättung). Über den frei wählbaren Zeitraum im Reiter Verlauf lassen
-  sich einzelne Originalmesspunkte anzeigen. Frühere 60-Sekunden-Messwerte bleiben unverändert
+  sich einzelne Originalmesspunkte anzeigen. Frühere 30- und 60-Sekunden-Messwerte bleiben unverändert
   erhalten. Solange der gewählte Zeitraum noch nicht mit Messwerten gefüllt ist, zoomt die Zeitachse
   automatisch auf die tatsächlich vorhandenen Daten (ein einzelner Messpunkt bleibt sichtbar).
   Peer-Daten werden historisch nur aggregiert (Anzahl, Median-Ping, mittlere Verbindungsdauer,
@@ -288,7 +291,7 @@ Extremwerte und eine Häufigkeitsverteilung. Der Zeitraum (24 Stunden, 7 oder
 nur den historischen Plot, nicht die Modellparameter.
 
 Die Blockanalyse verwendet die bereits vorhandenen SQLite-Messwerte
-(30-Sekunden-Abtastung, ältere Daten 60 Sekunden). Es werden keine neuen
+(15-Sekunden-Abtastung, ältere Daten 30 oder 60 Sekunden). Es werden keine neuen
 RPC-Methoden benötigt. Blockabstände beziehen sich auf die erste Beobachtung
 einer neuen Blockhöhe durch Nodeblick, nicht die exakte Mining-Zeit. Bei
 mehreren Blöcken zwischen zwei Messungen oder einer größeren Messlücke werden

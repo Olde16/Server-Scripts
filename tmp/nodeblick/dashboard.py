@@ -20,8 +20,7 @@ from historydb import HistoryDB, METRICS, RANGES, BLOCK_RANGES, SMOOTHINGS, hist
 
 TARGETS = (2, 6, 12)
 METHODS = ("getblockchaininfo", "getmempoolinfo", "getnetworkinfo", "getnettotals")
-POLL = 15
-HISTORY_INTERVAL = INTERVAL
+POLL = INTERVAL
 DB_PATH = "/var/lib/nodeblick/history.sqlite3"
 PRICE_INTERVAL = 60
 PRICE_URL = "https://api.kraken.com/0/public/Ticker?pair=XBTEUR"
@@ -271,8 +270,7 @@ class State:
         self.lock = threading.Lock()
         self.latest = None
         self.error = "Warte auf erste Abfrage."
-        self.history = collections.deque(maxlen=3600//HISTORY_INTERVAL+1)
-        self.last_sample = 0
+        self.history = collections.deque(maxlen=3600 // POLL + 1)
         self.last_traffic = None
 
     def rates(self, data):
@@ -311,16 +309,12 @@ class State:
         extra = self.extra.response() if self.extra else {}
         timestamp = int(time.time())
         point = aggregate(data, self.price.response(), extra, timestamp)
-        mono = time.monotonic()
-        sampled = False
         with self.lock:
             self.latest, self.error = data, None
-            if mono - self.last_sample >= HISTORY_INTERVAL - 0.5 or not self.history:
-                # Missing samples are not fabricated; break gaps in graphs.
-                self.history.append(point)
-                self.last_sample = mono
-                sampled = True
-        if self.database and sampled:
+            # Keep every successful scheduled poll, even if RPC latency varies.
+            # Failed polls leave actual gaps rather than fabricated samples.
+            self.history.append(point)
+        if self.database:
             self.database.write(point)
 
     def loop(self):

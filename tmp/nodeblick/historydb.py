@@ -11,7 +11,7 @@ LOG = logging.getLogger("nodeblick")
 # The 900 MiB database cap leaves room for small SQLite rollback journals.
 CAP_BYTES = 900 * 1024**2
 RETENTION_SECONDS = 365 * 86400
-INTERVAL = 30
+INTERVAL = 15
 RANGES = {
     "1h": (3600, INTERVAL),
     "24h": (86400, INTERVAL),
