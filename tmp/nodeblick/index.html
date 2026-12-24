@@ -905,6 +905,53 @@ footer {
     display: block;
 }
 
+/* Network comparison: stable network colours, independent of sample age. */
+.network-name,.network-values span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+
+.network-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+.network-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.network-values strong {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.network-legend {
+    margin: 14px 0 0;
+}
+
+.network-legend i {
+    width: 22px;
+    height: 0;
+    border-top: 2px solid #aeb8c8;
+    border-radius: 0;
+    vertical-align: middle;
+}
+
+.network-legend i.network-past {
+    border-top-style: dashed;
+    opacity: .65;
+}
+
 .page>.card {
     margin-bottom: 14px;
 }
@@ -1509,6 +1556,24 @@ footer {
                         <div class="versionlist" id="localServices"></div>
                     </details>
                 </div>
+                <section class="card">
+                    <div class="sectionhead">
+                        <h2>Netzwerke im Vergleich</h2>
+                        <span class="hint" id="networkDetailStatus">Warte auf Peer-Messung …</span>
+                    </div>
+                    <div class="tablewrap">
+                        <table aria-label="Peer-Statistiken je Netzwerk">
+                            <thead>
+                                <tr>
+                                    <th>Netz</th><th>Nutzbar</th><th>Peers</th><th>Eingehend</th><th>Ausgehend</th>
+                                    <th>Ø Ping</th><th>Download</th><th>Upload</th><th>Erfasste Peers</th>
+                                </tr>
+                            </thead>
+                            <tbody id="networkDetailRows"></tbody>
+                        </table>
+                    </div>
+                    <p class="hint">„Nutzbar“ laut Bitcoin Core, keine externe Erreichbarkeitsprüfung. Raten sind beobachteter P2P-Traffic (≥ bei unvollständiger Erfassung); keine zusätzlichen Tor-/I2P-Protokolldaten. Andere Netztypen sind nicht enthalten.</p>
+                </section>
                 <div class="resource-row">
                     <div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Seit Seitenaufruf</span></div>
                     <div class="segmented" aria-label="Diagrammzeitraum">
@@ -1520,6 +1585,11 @@ footer {
                     </div>
                 </div>
                 <div class="trendgrid" id="trends-network"></div>
+                <div class="legend network-legend">
+                    <span><i class="network-past"></i>Historisch (SQLite)</span>
+                    <span><i></i>Seit Seitenaufruf</span>
+                </div>
+                <div class="trendgrid" id="networkComparisons"></div>
             </section>
             <section class="page" id="page-chain" data-page="chain" role="tabpanel" aria-labelledby="tab-chain" hidden>
                 <div class="pagehead">
@@ -1709,7 +1779,7 @@ footer {
                     </div>
                     <div id="hourPlot" class="hourplot" role="img" aria-label="Stündliches Datenvolumen"></div>
                     <div id="hourLabels" class="hourlabels"></div>
-                    <p class="hint">Rollierende 24 Stunden; Minutenintervalle an Stundengrenzen werden anteilig verteilt.</p>
+                    <p class="hint">Rollierende 24 Stunden; Messintervalle an Stundengrenzen werden anteilig verteilt.</p>
                 </section>
                 <section class="card">
                     <div class="sectionhead">
@@ -1791,6 +1861,38 @@ footer {
                                     <option value="sent_gb">Gesendet (GB)</option>
                                     <option value="received_gb">Empfangen (GB)</option>
                                     <option value="version_count">Anzahl Softwareversionen</option>
+                                </optgroup>
+                                <optgroup label="IPv4">
+                                    <option value="net_ipv4_peers">IPv4 · Peers gesamt</option>
+                                    <option value="net_ipv4_inbound">IPv4 · Peers eingehend</option>
+                                    <option value="net_ipv4_outbound">IPv4 · Peers ausgehend</option>
+                                    <option value="net_ipv4_ping_ms">IPv4 · Ø Latenz (ms)</option>
+                                    <option value="net_ipv4_down_mbps">IPv4 · Download (Mbit/s)</option>
+                                    <option value="net_ipv4_up_mbps">IPv4 · Upload (Mbit/s)</option>
+                                </optgroup>
+                                <optgroup label="IPv6">
+                                    <option value="net_ipv6_peers">IPv6 · Peers gesamt</option>
+                                    <option value="net_ipv6_inbound">IPv6 · Peers eingehend</option>
+                                    <option value="net_ipv6_outbound">IPv6 · Peers ausgehend</option>
+                                    <option value="net_ipv6_ping_ms">IPv6 · Ø Latenz (ms)</option>
+                                    <option value="net_ipv6_down_mbps">IPv6 · Download (Mbit/s)</option>
+                                    <option value="net_ipv6_up_mbps">IPv6 · Upload (Mbit/s)</option>
+                                </optgroup>
+                                <optgroup label="Tor">
+                                    <option value="net_onion_peers">Tor · Peers gesamt</option>
+                                    <option value="net_onion_inbound">Tor · Peers eingehend</option>
+                                    <option value="net_onion_outbound">Tor · Peers ausgehend</option>
+                                    <option value="net_onion_ping_ms">Tor · Ø Latenz (ms)</option>
+                                    <option value="net_onion_down_mbps">Tor · Download (Mbit/s)</option>
+                                    <option value="net_onion_up_mbps">Tor · Upload (Mbit/s)</option>
+                                </optgroup>
+                                <optgroup label="I2P">
+                                    <option value="net_i2p_peers">I2P · Peers gesamt</option>
+                                    <option value="net_i2p_inbound">I2P · Peers eingehend</option>
+                                    <option value="net_i2p_outbound">I2P · Peers ausgehend</option>
+                                    <option value="net_i2p_ping_ms">I2P · Ø Latenz (ms)</option>
+                                    <option value="net_i2p_down_mbps">I2P · Download (Mbit/s)</option>
+                                    <option value="net_i2p_up_mbps">I2P · Upload (Mbit/s)</option>
                                 </optgroup>
                                 <optgroup label="Peer-Gebührenfilter">
                                     <option value="peer_filter_low">Peers ≤ eigenes Relay-Minimum</option>
@@ -1889,6 +1991,7 @@ try {
 } catch (e) {}
 $("smoothing").value = String(smoothing);
 let history = [];
+let networkHistory = [];
 let past = null;
 let metric = "transactions";
 let period = "1h";
@@ -2029,7 +2132,7 @@ function lastPeerEvent(ts, stand) {
 
 function renderPeers(section, summary) {
     const detail = section?.data;
-    $("peerStatus").textContent = extraNote(section, "Alle 60 Sekunden");
+    $("peerStatus").textContent = extraNote(section, "Alle 15 Sekunden");
     $("peerEmpty").hidden = !!detail;
     $("peerBody").hidden = !detail;
     if (!detail) {
@@ -2172,8 +2275,10 @@ function pointSeries(key, cached, from, to) {
     // In raw view include the recent RAM buffer; DB data older than the buffer stays in view.
     // Smoothing is calculated over all actual SQLite samples on the server, not over a reduced graph.
     if (smoothing === 0) {
-        let missing = false;
-        for (const p of history) {
+        let missing = false, previousTime = null;
+        const isNetwork = key.startsWith("net_");
+        const buffer = isNetwork ? networkHistory : history;
+        for (const p of buffer) {
             const ts = p.ts ?? Date.parse(p.time) / 1000;
             if (!valid(ts) || ts < from || ts > to) continue;
             if (!valid(p[key])) {
@@ -2186,7 +2291,9 @@ function pointSeries(key, cached, from, to) {
                 ts,
                 value: p[key],
                 gap: !!previous?.gap || missing
+                    || (isNetwork && previousTime != null && ts - previousTime > 45)
             });
+            previousTime = ts;
             missing = false;
         }
     }
@@ -2424,6 +2531,7 @@ function render(data) {
     renderMarket(data.market);
     renderHistogram(extras.histogram);
     renderPeers(extras.peer, data.peer_relay);
+    renderNetworkBreakdown(extras.peer, s?.network?.reachable_networks);
     const db = data.database;
     $("dbstatus").textContent = db?.available
         ? "SQLite: " + dataSize(db.bytes)
@@ -2433,6 +2541,7 @@ function render(data) {
             + (db.error ? " · " + db.error : "")
         : (db?.error || "SQLite-Historie nicht verfügbar.");
     history = data.history || [];
+    networkHistory = data.network_history || [];
     if (activeTab === "history") chart();
     else paintTrends();
     if (activeTab === "resources") renderResources();
@@ -2516,6 +2625,7 @@ async function refresh() {
     }
     catch (e) {
         nodeConnected = false;
+        renderNetworkBreakdown({...extras.peer, stale: true, error: "Dashboard nicht erreichbar."}, null);
         if (activeTab === "chain") renderBlocks();
         if (market) {
             market = {
@@ -2562,6 +2672,230 @@ const el = (tag, cls, value) => {
     if (value != null) a.textContent = value;
     return a;
 };
+
+// Four-network comparison: one shared time range and a fixed colour per network.
+const networkTypes = [
+    {key: "ipv4", label: "IPv4", color: "#68a7ff"},
+    {key: "ipv6", label: "IPv6", color: "#54d2a0"},
+    {key: "onion", label: "Tor", color: "#b69aff"},
+    {key: "i2p", label: "I2P", color: "#f4b65d"}
+];
+const networkGraphSpecs = [
+    ["Peers gesamt", "peers", ""],
+    ["Eingehende Peers", "inbound", ""],
+    ["Ausgehende Peers", "outbound", ""],
+    ["Ø Latenz", "ping_ms", "ms"],
+    ["Download", "down_mbps", "Mbit/s"],
+    ["Upload", "up_mbps", "Mbit/s"]
+];
+const networkChartCards = [];
+const networkCache = new Map();
+
+function networkKey(network, field) {
+    return "net_" + network + "_" + field;
+}
+
+function networkDot(network) {
+    const dot = el("i", "network-dot");
+    dot.style.backgroundColor = network.color;
+    return dot;
+}
+
+function renderNetworkBreakdown(section, availability) {
+    const summary = section?.stale ? null : section?.data?.network_summary;
+    $("networkDetailStatus").textContent = extraNote(section, "Alle 15 Sekunden");
+    const root = $("networkDetailRows");
+    root.replaceChildren();
+    for (const network of networkTypes) {
+        const stats = summary?.[network.key] || {};
+        const state = nodeConnected ? availability?.[network.key] : null;
+        const reachable = state?.limited === true ? "Beschränkt"
+            : state?.reachable === true ? "Ja"
+            : state?.reachable === false ? "Nein" : "—";
+        const row = el("tr"), name = el("td"), label = el("span", "network-name");
+        label.append(networkDot(network), el("strong", null, network.label));
+        name.append(label);
+        row.append(name);
+        const rate = value => valid(value)
+            ? (stats.complete ? "" : "≥ ") + unit(value, "Mbit/s", 4) : "—";
+        const coverage = valid(stats.seconds)
+            ? fmt(stats.matched) + " / " + fmt(stats.peers) : "—";
+        for (const value of [
+            reachable, fmt(stats.peers), fmt(stats.inbound), fmt(stats.outbound),
+            unit(stats.ping_ms, "ms", 1), rate(stats.down_mbps),
+            rate(stats.up_mbps), coverage
+        ]) row.append(el("td", null, value));
+        if (stats.seconds && !stats.complete) {
+            row.title = "Teilweise erfasster Traffic durch neue, getrennte oder zurückgesetzte Verbindungen.";
+        }
+        root.append(row);
+    }
+}
+
+function networkValue(value, label) {
+    return label ? unit(value, label, label === "ms" ? 1 : 4) : fmt(value, 2);
+}
+
+function buildNetworkCharts() {
+    if (networkChartCards.length) return;
+    const root = $("networkComparisons");
+    for (const [title, field, units] of networkGraphSpecs) {
+        const card = el("section", "card trendcard");
+        const heading = el("h2", null, title + (units ? " · " + units : ""));
+        const values = el("div", "network-values");
+        const plot = el("div", "trendplot");
+        const empty = el("div", "empty", "Noch keine Messwerte");
+        const note = el("div", "hint", "Warte auf Messwerte");
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", title + " nach Netzwerk");
+        svg.setAttribute("hidden", "");
+        const readouts = {};
+        for (const network of networkTypes) {
+            const label = el("span");
+            const value = el("strong", null, "—");
+            label.append(networkDot(network), el("span", null, network.label), value);
+            values.append(label);
+            readouts[network.key] = value;
+        }
+        plot.append(empty, svg);
+        card.append(heading, values, plot, note);
+        root.append(card);
+        networkChartCards.push({field, units, readouts, plot, svg, empty, note});
+    }
+}
+
+function networkCacheKey() {
+    return trendRange + "/" + smoothing;
+}
+
+function paintNetworkChart(card) {
+    const payload = networkCache.get(networkCacheKey())?.data;
+    const now = Math.floor(Date.now() / 1000), from = now - secondsByRange[trendRange];
+    const series = networkTypes.map(network => {
+        const key = networkKey(network.key, card.field);
+        const cached = payload?.series?.[key];
+        return {...network, cached, ...pointSeries(key, cached, from, now)};
+    });
+    const bounds = [], maxima = [];
+    for (const group of series) {
+        if (!group.all.length) continue;
+        bounds.push(group.all[0], group.all.at(-1));
+        maxima.push(group.all.reduce((maximum, p) => Math.max(maximum, p.value), 0));
+    }
+    bounds.sort((a, b) => a.ts - b.ts);
+    const hasData = bounds.length > 0;
+    card.svg.toggleAttribute("hidden", !hasData);
+    card.empty.hidden = hasData;
+    const overview = series.some(group => group.cached?.overview);
+    const status = payload?.error || (smoothing
+        ? "Mittelwerte je " + duration(smoothing / 60)
+        : "Originalmesswerte · 15 s");
+    const hint = status + (overview ? " · Übersicht mit erhaltenen Extremwerten" : "");
+
+    function showLatest() {
+        for (const group of series) {
+            const point = group.all.at(-1);
+            card.readouts[group.key].textContent = networkValue(point?.value, card.units);
+            card.readouts[group.key].title = point ? new Date(point.ts * 1000).toLocaleString("de-DE") : "";
+        }
+        card.note.textContent = hint + " · letzter gültiger Wert je Netz";
+    }
+
+    showLatest();
+    if (!hasData) {
+        card.empty.textContent = payload?.error || "Noch keine Messwerte · Historie beginnt mit diesem Update";
+        return;
+    }
+    const {start, end} = chartBounds(bounds, from, now);
+    const w = Math.max(270, card.plot.clientWidth || 480);
+    const h = 184, l = 55, r = 12, t = 10, b = 25;
+    const maximum = Math.max(0, ...maxima);
+    // Keep an identical zero-based scale for all compared networks.
+    const high = card.units ? Math.max(card.units === "ms" ? 1 : .001, maximum * 1.12)
+        : Math.max(3, Math.ceil(maximum / 3) * 3);
+    const x = ts => l + (ts - start) / (end - start) * (w - l - r);
+    const y = value => t + (high - value) / high * (h - t - b);
+    card.svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    let markup = "";
+    for (let i = 0; i <= 3; i++) {
+        const yy = t + i * (h - t - b) / 3;
+        const value = high * (1 - i / 3);
+        const tick = fmt(value, card.units === "Mbit/s" ? 4 : card.units === "ms" ? 1 : 0);
+        markup += '<line x1="' + l + '" y1="' + yy + '" x2="' + (w-r)
+            + '" y2="' + yy + '" stroke="#2b3038"/><text x="' + (l-6)
+            + '" y="' + (yy+4) + '" text-anchor="end" fill="#a0a9b5" font-size="10">' + tick + '</text>';
+    }
+    for (let i = 0; i <= 3; i++) {
+        const ts = start + i * (end-start) / 3;
+        markup += '<text x="' + x(ts) + '" y="' + (h-5)
+            + '" text-anchor="' + (i === 0 ? "start" : i === 3 ? "end" : "middle")
+            + '" fill="#a0a9b5" font-size="11">' + tickTime(ts, end-start) + '</text>';
+    }
+    for (const group of series) {
+        const colour = group.color;
+        for (const [points, historical] of [[group.old, true], [group.live, false]]) {
+            let path = "", previous = null;
+            const style = historical ? ' opacity=".65" stroke-dasharray="4 3"' : "";
+            for (const point of points) {
+                const gap = !canJoin(previous, point, group.cached);
+                path += (gap ? "M" : "L") + x(point.ts).toFixed(2) + " " + y(point.value).toFixed(2) + " ";
+                if (gap || points.length < 12) {
+                    markup += '<circle cx="' + x(point.ts).toFixed(2) + '" cy="' + y(point.value).toFixed(2)
+                        + '" r="2.4" fill="' + colour + '"' + (historical ? ' opacity=".65"' : "") + '/>';
+                }
+                previous = point;
+            }
+            if (path) markup += '<path d="' + path + '" fill="none" stroke="' + colour
+                + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' + style + '/>';
+        }
+        if (group.old.length && group.live.length && canJoin(group.old.at(-1), group.live[0], group.cached)) {
+            const a = group.old.at(-1), b = group.live[0];
+            markup += '<path d="M' + x(a.ts) + ' ' + y(a.value) + ' L' + x(b.ts) + ' ' + y(b.value)
+                + '" stroke="' + colour + '" stroke-width="1.5" opacity=".65" stroke-dasharray="4 3"/>';
+        }
+    }
+    card.svg.innerHTML = markup;
+    card.svg.onpointermove = event => {
+        const box = card.svg.getBoundingClientRect();
+        const at = start + ((event.clientX - box.left) * w / box.width - l) / (w-l-r) * (end-start);
+        for (const group of series) {
+            const point = group.all.length ? nearestPoint(group.all, at) : null;
+            const tolerance = Math.max(45, smoothing, group.cached?.overview_window || 0);
+            const visible = point && Math.abs(point.ts - at) <= tolerance;
+            card.readouts[group.key].textContent = networkValue(visible ? point.value : null, card.units);
+            card.readouts[group.key].title = visible ? new Date(point.ts * 1000).toLocaleString("de-DE") : "";
+        }
+        card.note.textContent = new Date(at * 1000).toLocaleString("de-DE") + " · nächstgelegene Messwerte";
+    };
+    card.svg.onpointerleave = showLatest;
+}
+
+function paintNetworkCharts() {
+    buildNetworkCharts();
+    for (const card of networkChartCards) paintNetworkChart(card);
+}
+
+async function loadNetworkHistory() {
+    const key = networkCacheKey(), existing = networkCache.get(key);
+    // The 15-second RAM samples arrive with normal status responses. Avoid
+    // repeatedly transferring the entire historic comparison on every refresh.
+    const interval = smoothing ? 60000 : 300000;
+    if (existing && (existing.pending || Date.now() - existing.time < interval)) return;
+    const entry = {pending: true, time: Date.now(), data: existing?.data};
+    networkCache.set(key, entry);
+    try {
+        const response = await fetch("/api/network-history?range=" + trendRange
+            + "&smooth=" + smoothing + "&session=" + sessionStart, {cache: "no-store"});
+        if (!response.ok) throw Error();
+        entry.data = await response.json();
+    } catch (e) {
+        entry.data = {...entry.data, error: "Netzwerkhistorie momentan nicht erreichbar."};
+    } finally {
+        entry.pending = false;
+        if (activeTab === "network" && networkCache.get(networkCacheKey()) === entry) paintNetworkCharts();
+    }
+}
 
 function metricLabel(key) {
     const option = [...$("metric").options || []].find(o => o.value === key);
@@ -2682,10 +3016,12 @@ function paintTrend(c) {
 
 function paintTrends() {
     for (const c of trendCards[activeTab] || []) paintTrend(c);
+    if (activeTab === "network") paintNetworkCharts();
 }
 
 async function loadTrends() {
     const tab = activeTab, range = trendRange, mode = smoothing;
+    if (tab === "network") loadNetworkHistory();
     for (const c of trendCards[tab] || []) {
         const key = c.key, id = trendCacheKey(range, key), existing = trendCache.get(id);
         if (existing && (existing.pending || Date.now() - existing.time < (smoothing ? 30000: 60000))) continue;
@@ -3119,6 +3455,7 @@ $("smoothing").addEventListener("change", () => {
     past = null;
     requestID++;
     trendCache.clear();
+    networkCache.clear();
     blockData = null;
     blockRequest++;
     blockPending = false;

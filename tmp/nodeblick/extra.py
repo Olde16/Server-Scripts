@@ -1,5 +1,6 @@
 """Optional RPC statistics, calculated independently of the essential dashboard."""
 import codecs
+import collections
 import heapq
 import http.client
 import json
@@ -10,10 +11,10 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from historydb import TRAFFIC_GROUPS
+from historydb import INTERVAL, NETWORK_GAP_SECONDS, NETWORK_TYPES, TRAFFIC_GROUPS
 
 LOG = logging.getLogger("nodeblick")
-PEER_INTERVAL = 60
+PEER_INTERVAL = INTERVAL
 HISTOGRAM_INTERVAL = 30
 HISTOGRAM_MAX_TXS = 150_000
 HISTOGRAM_MAX_BYTES = 160 * 1024**2
@@ -378,11 +379,85 @@ class MessageTraffic:
         }
 
 
+class NetworkTraffic:
+    """Aggregate peer counters by transport network, not by address or version."""
+    def __init__(self):
+        self.previous = None
+
+    @staticmethod
+    def identity(peer):
+        if number(peer.get("id")) is None or number(peer.get("conntime")) is None:
+            return None
+        return peer["id"], peer["conntime"]
+
+    def update(self, ts, peers):
+        # Retain only the previous counter snapshot in memory. No IP addresses,
+        # peer identities or raw counters are persisted in the time series.
+        current = {
+            network: [peer for peer in peers if peer["network"] == network]
+            for network in NETWORK_TYPES
+        }
+        old = self.previous
+        self.previous = (ts, current)
+        seconds = ts - old[0] if old else None
+        comparable = seconds is not None and 0 < seconds <= NETWORK_GAP_SECONDS
+        summary = {}
+        point = {"ts": ts}
+        for network, group in current.items():
+            before = old[1][network] if comparable else []
+            pings = [peer["ping_ms"] for peer in group if nonnegative(peer.get("ping_ms")) is not None]
+            inbound = sum(peer["inbound"] for peer in group)
+            metrics = {
+                "peers": len(group),
+                "inbound": inbound,
+                "outbound": len(group) - inbound,
+                "ping_ms": statistics.mean(pings) if pings else None,
+                "down_mbps": None,
+                "up_mbps": None
+            }
+            matched = sent = received = 0
+            if comparable:
+                previous = {
+                    self.identity(peer): peer for peer in before
+                    if self.identity(peer) is not None
+                }
+                for peer in group:
+                    prior = previous.get(self.identity(peer))
+                    if prior is None:
+                        continue
+                    values = [nonnegative(p.get(k)) for p in (prior, peer) for k in ("sent", "received")]
+                    if any(value is None for value in values):
+                        continue
+                    old_sent, old_received, new_sent, new_received = values
+                    if new_sent < old_sent or new_received < old_received:
+                        continue
+                    matched += 1
+                    sent += new_sent - old_sent
+                    received += new_received - old_received
+                if matched or not (before or group):
+                    metrics["up_mbps"] = sent * 8 / seconds / 1e6
+                    metrics["down_mbps"] = received * 8 / seconds / 1e6
+            # A change in the peer set can hide bytes of short-lived connections.
+            # Keep the observed lower bound, but never invent a zero for missing counters.
+            complete = comparable and matched == len(before) == len(group)
+            summary[network] = {
+                **metrics,
+                "matched": matched,
+                "complete": complete,
+                "ping_count": len(pings),
+                "seconds": seconds if comparable else None
+            }
+            point.update({f"net_{network}_{key}": value for key, value in metrics.items()})
+        return point, summary
+
+
 class ExtraStats:
     def __init__(self, core, database=None):
         self.core = core
         self.database = database
         self.message_traffic = MessageTraffic()
+        self.network_traffic = NetworkTraffic()
+        self.network_samples = collections.deque(maxlen=3600 // PEER_INTERVAL + 1)
         self.lock = threading.Lock()
         self.count = None
         self.syncing = True
@@ -406,10 +481,15 @@ class ExtraStats:
                 raise RPCError("Gebührenverteilung pausiert: über 150.000 Transaktionen.")
             result = peer_stats(self.core) if key == "peer" else histogram(self.core)
             if key == "peer":
-                point = self.message_traffic.update(int(time.time()), result.pop("_message_counters", {}))
+                timestamp = int(time.time())
+                point = self.message_traffic.update(timestamp, result.pop("_message_counters", {}))
                 result["message_traffic"] = point
                 if point and self.database:
                     self.database.write_peer_traffic(point)
+                sample, summary = self.network_traffic.update(timestamp, result["peers"])
+                result["network_summary"] = summary
+                if self.database:
+                    self.database.write_network(sample)
         except (
             RPCError,
             OSError,
@@ -421,6 +501,7 @@ class ExtraStats:
         ) as err:
             if key == "peer":
                 self.message_traffic.previous = None
+                self.network_traffic.previous = None
             message = str(err) if isinstance(err, RPCError) else "Daten momentan nicht verfügbar."
             with self.lock:
                 if message != self.errors[key]:
@@ -429,6 +510,12 @@ class ExtraStats:
             return
         with self.lock:
             self.data[key], self.errors[key], self.times[key], self.success[key] = result, None, now_iso(), time.monotonic()
+            if key == "peer":
+                self.network_samples.append(sample)
+
+    def network_history(self):
+        with self.lock:
+            return list(self.network_samples)
 
     def loop(self, key):
         interval = PEER_INTERVAL if key == "peer" else HISTOGRAM_INTERVAL

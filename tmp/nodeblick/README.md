@@ -142,7 +142,7 @@ Rechte die ursprünglichen Kennzahlen nicht beeinträchtigen.
 
 - Die aktuelle Download-/Upload-Rate wird aus getnettotals-Differenzen berechnet; bei Neustart,
   Zählerrücksetzung oder langer Messlücke gibt es zunächst keinen Rate-Wert.
-- Peer-Details werden alle 60 Sekunden gelesen (Ping, Verbindungsdauer, Version, Transport,
+- Peer-Details werden alle 15 Sekunden gelesen (Ping, Verbindungsdauer, Version, Transport,
   gesendete/empfangene Bytes). Der einklappbare Abschnitt „Relay & Peer-Funktionen“ zeigt zusätzlich
   Dienste (servicesnames), Verbindungstyp, TX-Weiterleitung zu diesem Peer (relaytxes), letzten
   gemeinsamen Block (synced_blocks), letzte empfangene gültige Transaktion und letzten empfangenen
@@ -168,7 +168,8 @@ Rechte die ursprünglichen Kennzahlen nicht beeinträchtigen.
   Browser angezeigt. Bei erlaubter Abfrage bleibt das Dashboard auch bei Pruning funktionsfähig.
 - SQLite speichert bei jeder erfolgreichen 15-Sekunden-RPC-Abfrage denselben Messpunkt
   wie der RAM-Puffer unter /var/lib/nodeblick/history.sqlite3 (bis zu 5.760 Messpunkte pro Tag).
-  Die Abfrageintervalle für Kraken, Peer-Details und Gebührenverteilung bleiben unverändert.
+  Kraken wird alle 60 Sekunden und die Gebührenverteilung alle 30 Sekunden abgefragt.
+  Die Peer-Details werden zusätzlich unabhängig alle 15 Sekunden gemessen.
   Ihre zuletzt verfügbaren, nicht veralteten Werte können daher in mehreren aufeinanderfolgenden
   Messpunkten gleich sein. Die bestehende Historie bleibt unverändert erhalten
   (keine rückwirkend erfundenen Daten). Kein Speichern einzelner Transaktionen, Peer-Adressen oder
@@ -264,7 +265,7 @@ ausgelassen. Die Abdeckung wird angezeigt. Upload-Ziel und Status
 stammen aus getnettotals; es handelt sich nicht um ein hartes
 Bandbreitenlimit.
 
-Die P2P-Nachrichtentypen aus getpeerinfo werden alle 60 Sekunden
+Die P2P-Nachrichtentypen aus getpeerinfo werden alle 15 Sekunden
 verglichen. Nur unverändert beobachtete Peer-Verbindungen mit
 monoton steigenden Zählern werden berücksichtigt; kurzlebige Peers
 und Protokoll-Overhead können fehlen. Die Statistik ist deshalb eine
@@ -277,6 +278,42 @@ und die Aufbewahrung von 365 Tagen gelten weiterhin.
 
 Das Update erfordert keine weiteren RPC-Methoden und keine Änderungen
 an bitcoin.conf, /etc/nodeblick.env oder der bestehenden Service-Unit.
+
+## Netzwerkvergleich: IPv4, IPv6, Tor und I2P
+
+Im Netzwerk-Reiter werden die vier Netztypen nebeneinander ausgewertet:
+Anzahl der Peers, eingehende und ausgehende Verbindungen, arithmetisches
+Mittel der vorhandenen Ping-Messungen sowie Download und Upload in Mbit/s.
+Die Anzeige „Nutzbar“ beruht auf den Feldern reachable und limited von
+getnetworkinfo; sie beweist keine externe Erreichbarkeit.
+
+Die vorhandene getpeerinfo-Abfrage läuft jetzt alle 15 statt 60 Sekunden.
+Es gibt keine neuen RPC-Methoden, die Gebührenverteilung bleibt bei
+30 Sekunden und der Browser aktualisiert sich weiterhin alle 30 Sekunden.
+Die Rateschätzung verwendet ausschließlich Differenzen der kumulierten
+Peer-Bytezähler derselben Verbindung. Neue, verschwundene oder zurückgesetzte
+Verbindungen können zu unvollständiger Erfassung führen. In der aktuellen
+Tabelle ist die Rate dann mit ≥ gekennzeichnet und die Anzahl vergleichbarer
+Peers sichtbar. Ohne vergleichbare Zähler bleibt die Rate unbekannt;
+bei zwei aufeinanderfolgenden leeren Peer-Gruppen ist sie null.
+Tor-/I2P-Overhead außerhalb der Bitcoin-P2P-Bytezähler ist nicht enthalten.
+Andere Netztypen, beispielsweise CJDNS, zählen nicht zu den vier Reihen.
+
+Die separate SQLite-Tabelle network_samples enthält ausschließlich
+aggregierte Messwerte mit dem tatsächlichen Zeitpunkt der Peer-Abfrage.
+Die bisherigen Tabellen werden nicht neu aufgebaut; die neue Historie
+beginnt mit dem Update. Gesamtlimit (900 MiB) und Aufbewahrung (365 Tage)
+gelten gemeinsam für alle Tabellen. Keinerlei Peer-Adressen werden gespeichert.
+
+Sechs Vergleichsdiagramme verwenden dieselben festen Netzwerkfarben
+(IPv4 blau, IPv6 grün, Tor violett und I2P amber). Historische Linien sind
+gestrichelt, seit dem Seitenaufruf erhaltene Werte durchgezogen. Zeitraum
+und Glättung verwenden die vorhandenen globalen Einstellungen. Im Reiter
+„Verlauf“ sind auch alle einzelnen Netzwerkreihen auswählbar. Bei weiten
+Zeiträumen bleiben echte Extremwerte in der Übersicht erhalten. Der Browser
+verwendet den letzten Stundenpuffer für laufende Aktualisierungen und fragt
+die vollständige Vergleichshistorie gebündelt seltener ab (roh alle fünf
+Minuten, geglättet jede Minute; jeweils nur im geöffneten Netzwerk-Reiter).
 
 
 ## Blockabstände und Prognose

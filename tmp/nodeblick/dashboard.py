@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlsplit, parse_qs
 
 from extra import ExtraStats, number, peer_relay_summary
-from historydb import HistoryDB, METRICS, RANGES, BLOCK_RANGES, SMOOTHINGS, history_window, INTERVAL
+from historydb import HistoryDB, METRICS, RANGES, BLOCK_RANGES, SMOOTHINGS, history_window, INTERVAL, NETWORK_TYPES
 
 TARGETS = (2, 6, 12)
 METHODS = ("getblockchaininfo", "getmempoolinfo", "getnetworkinfo", "getnettotals")
@@ -180,6 +180,14 @@ class Core:
                 "local_services": net.get("localservicesnames"),
                 "local_relay": net.get("localrelay"),
                 "network_active": net.get("networkactive"),
+                "reachable_networks": {
+                    item["name"]: {
+                        "reachable": item.get("reachable"),
+                        "limited": item.get("limited")
+                    }
+                    for item in (net.get("networks") or [])
+                    if isinstance(item, dict) and item.get("name") in NETWORK_TYPES
+                },
                 "sent": traffic.get("totalbytessent"),
                 "received": traffic.get("totalbytesrecv"),
                 "traffic_time": traffic.get("timemillis"),
@@ -334,6 +342,7 @@ class State:
             }
         result["market"] = self.price.response()
         result["extra"] = self.extra.response() if self.extra else {}
+        result["network_history"] = self.extra.network_history() if self.extra else []
         peer_section = result["extra"].get("peer", {})
         peer = peer_section.get("data")
         pool = (result.get("snapshot") or {}).get("mempool") or {}
@@ -409,6 +418,22 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_content(b'{"error":"Ungueltige Auswahl"}', "application/json", 400)
             else:
                 self.send_content(json.dumps(payload, allow_nan=False).encode(), "application/json")
+        elif path == "/api/network-history":
+            params = parse_qs(parsed.query)
+            period = params.get("range", ["24h"])[0]
+            try:
+                smooth = int(params.get("smooth", ["0"])[0])
+                session = int(params["session"][0]) if "session" in params else None
+                if period not in RANGES or smooth not in SMOOTHINGS:
+                    raise ValueError("Invalid network history query")
+                db = self.server.state.database
+                payload = db.network_history(period, smooth, session) if db else {
+                    "error": "Historie nicht eingerichtet.", "series": {}
+                }
+            except (ValueError, KeyError, OverflowError):
+                self.send_content(b'{"error":"Ungueltige Auswahl"}', "application/json", 400)
+            else:
+                self.send_content(json.dumps(payload, allow_nan=False, separators=(",", ":")).encode(), "application/json")
         elif path == "/api/history":
             params = parse_qs(parsed.query)
             period = params.get("range", ["24h"])[0]

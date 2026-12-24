@@ -4,6 +4,7 @@ import logging
 import math
 import sqlite3
 import statistics
+import threading
 import time
 from pathlib import Path
 
@@ -38,7 +39,7 @@ def history_window(period, now, start=None, end=None):
     return start, end
 
 
-def actual_samples(rows):
+def actual_samples(rows, gap_seconds=GAP_SECONDS):
     """Keep actual timestamps, and identify gaps, including missing metric values."""
     previous = None
     segment = 0
@@ -47,7 +48,7 @@ def actual_samples(rows):
         if val is None:
             missing = True
             continue
-        if previous is not None and (missing or ts-previous > GAP_SECONDS):
+        if previous is not None and (missing or ts-previous > gap_seconds):
             segment += 1
         yield ts, val, segment
         previous, missing = ts, False
@@ -95,7 +96,7 @@ def overview_samples(rows, start, bucket, session):
         yield from emit()
 
 
-METRICS = (
+BASE_METRICS = (
     # Mempool and fee recommendations
     "transactions",
     "vbytes",
@@ -149,11 +150,24 @@ METRICS = (
     "fee_bin6",
 )
 
+# Independent peer measurements carry their own timestamps, not the timestamp
+# of a possibly older cached peer snapshot in the base sample.
+NETWORK_TYPES = ("ipv4", "ipv6", "onion", "i2p")
+NETWORK_FIELDS = ("peers", "inbound", "outbound", "ping_ms", "down_mbps", "up_mbps")
+NETWORK_METRICS = tuple(
+    f"net_{network}_{field}"
+    for network in NETWORK_TYPES
+    for field in NETWORK_FIELDS
+)
+NETWORK_GAP_SECONDS = 45
+METRICS = BASE_METRICS + NETWORK_METRICS
+
 # Internal context for interpreting block observations. Existing rows leave these NULL.
-SAMPLE_COLUMNS = METRICS + ("chain_synced", "block_header_time")
+SAMPLE_COLUMNS = BASE_METRICS + ("chain_synced", "block_header_time")
 
 TRAFFIC_GROUPS = ("block", "tx", "inventory", "addresses", "other")
 TRAFFIC_COLUMNS = tuple(f"{direction}_{group}" for direction in ("sent", "received") for group in TRAFFIC_GROUPS)
+HISTORY_TABLES = ("samples", "peer_traffic", "network_samples")
 
 
 def block_observations(rows, start, end, smooth=0, session=None):
@@ -289,6 +303,7 @@ class HistoryDB:
         self.last_cleanup = 0
         self.error = None
         self.available = False
+        self.write_lock = threading.Lock()
         self._init()
 
     @contextlib.contextmanager
@@ -320,6 +335,8 @@ class HistoryDB:
                     if key not in existing:
                         db.execute(f"ALTER TABLE samples ADD COLUMN {key} REAL")
                 db.execute("CREATE TABLE IF NOT EXISTS peer_traffic (ts INTEGER PRIMARY KEY, seconds REAL, " + ", ".join(f"{key} REAL" for key in TRAFFIC_COLUMNS) + ")")
+                columns = ", ".join(f"{key} REAL" for key in NETWORK_METRICS)
+                db.execute(f"CREATE TABLE IF NOT EXISTS network_samples (ts INTEGER PRIMARY KEY, {columns})")
             self.available, self.error = True, None
         except (sqlite3.Error, OSError):
             self._failed("Historien-Datenbank nicht verfügbar.")
@@ -329,63 +346,67 @@ class HistoryDB:
             LOG.warning("%s", message)
         self.error = message
 
+    @staticmethod
+    def _evict_oldest(db):
+        # All history tables share the same size budget.
+        for table in HISTORY_TABLES:
+            db.execute(f"DELETE FROM {table} WHERE ts IN (SELECT ts FROM {table} ORDER BY ts LIMIT 2000)")
+
     def _prune(self, db, now):
         # Bound each deletion transaction; free pages are reused, not vacuumed.
-        db.execute("DELETE FROM samples WHERE ts IN (SELECT ts FROM samples WHERE ts < ? ORDER BY ts LIMIT 2000)",
-            (now - RETENTION_SECONDS,))
-        db.execute(
-            "DELETE FROM peer_traffic WHERE ts IN (SELECT ts FROM peer_traffic WHERE ts < ? ORDER BY ts LIMIT 2000)",
-            (now - RETENTION_SECONDS,)
-        )
+        for table in HISTORY_TABLES:
+            db.execute(
+                f"DELETE FROM {table} WHERE ts IN (SELECT ts FROM {table} WHERE ts < ? ORDER BY ts LIMIT 2000)",
+                (now - RETENTION_SECONDS,)
+            )
         db.commit()
         pages = db.execute("PRAGMA page_count").fetchone()[0]
         free = db.execute("PRAGMA freelist_count").fetchone()[0]
         limit = db.execute("PRAGMA max_page_count").fetchone()[0]
         if pages - free >= limit * .90:
-            db.execute("DELETE FROM samples WHERE ts IN (SELECT ts FROM samples ORDER BY ts LIMIT 2000)")
-            db.execute("DELETE FROM peer_traffic WHERE ts IN (SELECT ts FROM peer_traffic ORDER BY ts LIMIT 2000)")
+            self._evict_oldest(db)
             db.commit()
 
     def write(self, point):
-        if not self.available:
-            self._init()
-            if not self.available:
-                return
-        try:
-            now = int(point["ts"])
-            with self.connect(write=True) as db:
-                if now - self.last_cleanup >= 3600:
-                    self._prune(db, now)
-                    self.last_cleanup = now
-                values = [now] + [point.get(key) for key in SAMPLE_COLUMNS]
-                sql = f"INSERT OR REPLACE INTO samples (ts,{','.join(SAMPLE_COLUMNS)}) VALUES ({','.join('?' for _ in values)})"
-                try:
-                    with db:
-                        db.execute(sql, values)
-                except sqlite3.OperationalError as err:
-                    # At capacity, evict a bounded oldest batch and retry once.
-                    if getattr(err, "sqlite_errorcode", None) != sqlite3.SQLITE_FULL:
-                        raise
-                    with db:
-                        db.execute("DELETE FROM samples WHERE ts IN (SELECT ts FROM samples ORDER BY ts LIMIT 2000)")
-                    with db:
-                        db.execute(sql, values)
-            self.error = None
-        except (sqlite3.Error, OSError):
-            self._failed("Historie konnte nicht gespeichert werden; Live-Daten bleiben verfügbar.")
+        self._write_series("samples", SAMPLE_COLUMNS, point)
+
+    def write_network(self, point):
+        self._write_series("network_samples", NETWORK_METRICS, point)
 
     def write_peer_traffic(self, point):
-        if not self.available or not point:
-            return
-        try:
-            values = [point["ts"], point["seconds"]] + [point.get(key, 0) for key in TRAFFIC_COLUMNS]
-            with self.connect(write=True) as db, db:
-                db.execute(
-                    f"INSERT OR REPLACE INTO peer_traffic (ts,seconds,{','.join(TRAFFIC_COLUMNS)}) VALUES ({','.join('?' for _ in values)})",
-                    values
-                )
-        except (sqlite3.Error, OSError):
-            LOG.warning("Peer-Traffic-Historie konnte nicht gespeichert werden.")
+        if point:
+            values = {**{key: 0 for key in TRAFFIC_COLUMNS}, **point}
+            self._write_series("peer_traffic", ("seconds",) + TRAFFIC_COLUMNS, values)
+
+    def _write_series(self, table, columns, point):
+        """Serialize short writes and enforce retention/cap across all tables."""
+        with self.write_lock:
+            if not self.available:
+                self._init()
+                if not self.available:
+                    return
+            try:
+                now = int(point["ts"])
+                with self.connect(write=True) as db:
+                    if now - self.last_cleanup >= 3600:
+                        self._prune(db, now)
+                        self.last_cleanup = now
+                    values = [now] + [point.get(key) for key in columns]
+                    sql = f"INSERT OR REPLACE INTO {table} (ts,{','.join(columns)}) VALUES ({','.join('?' for _ in values)})"
+                    try:
+                        with db:
+                            db.execute(sql, values)
+                    except sqlite3.OperationalError as err:
+                        # At capacity, evict oldest batches and retry once.
+                        if getattr(err, "sqlite_errorcode", None) != sqlite3.SQLITE_FULL:
+                            raise
+                        with db:
+                            self._evict_oldest(db)
+                        with db:
+                            db.execute(sql, values)
+                self.error = None
+            except (sqlite3.Error, OSError):
+                self._failed("Historie konnte nicht gespeichert werden; Live-Daten bleiben verfügbar.")
 
     def resources(self, now=None):
         now = int(time.time()) if now is None else int(now)
@@ -465,14 +486,8 @@ class HistoryDB:
         except (sqlite3.Error, OSError):
             return {"error": "Blockhistorie momentan nicht lesbar."}
 
-    def query(self, period, metric, before=None, *, start=None, end=None, smooth=0, session=None):
-        if metric not in METRICS or period not in RANGES or smooth not in SMOOTHINGS:
-            raise ValueError("Unknown metric, range or smoothing")
-        now = int(time.time())
-        start, end = history_window(period, now, start, end)
-        until = min(end, int(before)-1) if before is not None else end
-        session = now+1 if session is None else int(session)
-        result = {
+    def _series_result(self, period, metric, start, end, smooth):
+        return {
             "points": [],
             "resolution": smooth,
             "start": start,
@@ -485,37 +500,93 @@ class HistoryDB:
             "overview_window": 0,
             "smooth": smooth
         }
+
+    def _populate_series(self, result, rows, count, until, session, smooth):
+        start = result["start"]
+        gap = NETWORK_GAP_SECONDS if result["metric"] in NETWORK_METRICS else GAP_SECONDS
+        result["raw_count"] = count
+        points = actual_samples(rows, gap)
+        if smooth:
+            points = smoothed_samples(points, smooth, session)
+        if count > MAX_RAW_POINTS and (not smooth or (until-start)/smooth > MAX_RAW_POINTS):
+            bucket = max(INTERVAL, math.ceil((until-start+1)/OVERVIEW_BUCKETS))
+            result["overview"], result["overview_window"] = True, bucket
+            points = overview_samples(points, start, bucket, session)
+        previous_segment = None
+        for ts, value, segment in points:
+            point = {"ts": ts, "value": value}
+            if previous_segment is not None and segment != previous_segment:
+                point["gap"] = True
+            result["points"].append(point)
+            previous_segment = segment
+
+    def _read_series(self, db, result, until, session, smooth):
+        # Both identifiers are selected exclusively from the validated metric list.
+        metric, start = result["metric"], result["start"]
+        table = "network_samples" if metric in NETWORK_METRICS else "samples"
+        count = db.execute(
+            f"SELECT COUNT({metric}) FROM {table} WHERE ts BETWEEN ? AND ?",
+            (start, until)
+        ).fetchone()[0]
+        rows = db.execute(
+            f"SELECT ts,{metric} FROM {table} WHERE ts BETWEEN ? AND ? ORDER BY ts",
+            (start, until)
+        )
+        self._populate_series(result, rows, count, until, session, smooth)
+
+    def query(self, period, metric, before=None, *, start=None, end=None, smooth=0, session=None):
+        if metric not in METRICS or period not in RANGES or smooth not in SMOOTHINGS:
+            raise ValueError("Unknown metric, range or smoothing")
+        now = int(time.time())
+        start, end = history_window(period, now, start, end)
+        until = min(end, int(before)-1) if before is not None else end
+        session = now+1 if session is None else int(session)
+        result = self._series_result(period, metric, start, end, smooth)
         if not self.available or until < start:
             return result
         try:
             with self.connect() as db:
-                # The metric name is validated against a fixed allow-list; bound params for everything else.
-                count = db.execute(
-                    f"SELECT COUNT({metric}) FROM samples WHERE ts BETWEEN ? AND ?",
-                    (start, until)
-                ).fetchone()[0]
-                result["raw_count"] = count
-                rows = db.execute(
-                    f"SELECT ts,{metric} FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts",
-                    (start, until)
-                )
-                points = actual_samples(rows)
-                if smooth:
-                    points = smoothed_samples(points, smooth, session)
-                if count > MAX_RAW_POINTS and (not smooth or (until-start)/smooth > MAX_RAW_POINTS):
-                    bucket = max(INTERVAL, math.ceil((until-start+1)/OVERVIEW_BUCKETS))
-                    result["overview"], result["overview_window"] = True, bucket
-                    points = overview_samples(points, start, bucket, session)
-                previous_segment = None
-                for ts, value, segment in points:
-                    point = {"ts": ts, "value": value}
-                    if previous_segment is not None and segment != previous_segment:
-                        point["gap"] = True
-                    result["points"].append(point)
-                    previous_segment = segment
+                self._read_series(db, result, until, session, smooth)
         except (sqlite3.Error, OSError):
             result["error"] = "Historie momentan nicht lesbar."
         return result
+
+    def network_history(self, period, smooth=0, session=None):
+        """One browser request for all four-network comparison diagrams."""
+        if period not in RANGES or smooth not in SMOOTHINGS:
+            raise ValueError("Invalid network history query")
+        now = int(time.time())
+        start, end = history_window(period, now)
+        session = now + 1 if session is None else int(session)
+        series = {
+            key: self._series_result(period, key, start, end, smooth)
+            for key in NETWORK_METRICS
+        }
+        response = {"series": series, "start": start, "end": end, "error": self.error}
+        if not self.available:
+            return response
+        try:
+            with self.connect() as db:
+                count = db.execute(
+                    "SELECT COUNT(*) FROM network_samples WHERE ts BETWEEN ? AND ?", (start, end)
+                ).fetchone()[0]
+                if count <= MAX_RAW_POINTS:
+                    # Most views can share one bounded scan instead of 24 separate queries.
+                    rows = db.execute(
+                        f"SELECT ts,{','.join(NETWORK_METRICS)} FROM network_samples "
+                        "WHERE ts BETWEEN ? AND ? ORDER BY ts", (start, end)
+                    ).fetchall()
+                    for column, key in enumerate(NETWORK_METRICS, 1):
+                        valid = sum(row[column] is not None for row in rows)
+                        points = ((row[0], row[column]) for row in rows)
+                        self._populate_series(series[key], points, valid, end, session, smooth)
+                else:
+                    # Long histories use streaming cursors to avoid loading millions of rows.
+                    for result in series.values():
+                        self._read_series(db, result, end, session, smooth)
+        except (sqlite3.Error, OSError):
+            response["error"] = "Netzwerkhistorie momentan nicht lesbar."
+        return response
 
     def status(self):
         try:
