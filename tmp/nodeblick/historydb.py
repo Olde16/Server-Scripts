@@ -153,7 +153,7 @@ BASE_METRICS = (
 # Independent peer measurements carry their own timestamps, not the timestamp
 # of a possibly older cached peer snapshot in the base sample.
 NETWORK_TYPES = ("ipv4", "ipv6", "onion", "i2p")
-NETWORK_FIELDS = ("peers", "inbound", "outbound", "ping_ms", "down_mbps", "up_mbps")
+NETWORK_FIELDS = ("peers", "inbound", "outbound", "ping_ms", "median_ping_ms", "down_mbps", "up_mbps")
 NETWORK_METRICS = tuple(
     f"net_{network}_{field}"
     for network in NETWORK_TYPES
@@ -337,6 +337,12 @@ class HistoryDB:
                 db.execute("CREATE TABLE IF NOT EXISTS peer_traffic (ts INTEGER PRIMARY KEY, seconds REAL, " + ", ".join(f"{key} REAL" for key in TRAFFIC_COLUMNS) + ")")
                 columns = ", ".join(f"{key} REAL" for key in NETWORK_METRICS)
                 db.execute(f"CREATE TABLE IF NOT EXISTS network_samples (ts INTEGER PRIMARY KEY, {columns})")
+                # Existing mean ping data cannot be converted into a median.
+                # Add nullable columns without touching previous measurements.
+                existing = {row[1] for row in db.execute("PRAGMA table_info(network_samples)")}
+                for key in NETWORK_METRICS:
+                    if key not in existing:
+                        db.execute(f"ALTER TABLE network_samples ADD COLUMN {key} REAL")
             self.available, self.error = True, None
         except (sqlite3.Error, OSError):
             self._failed("Historien-Datenbank nicht verfügbar.")
@@ -571,7 +577,7 @@ class HistoryDB:
                     "SELECT COUNT(*) FROM network_samples WHERE ts BETWEEN ? AND ?", (start, end)
                 ).fetchone()[0]
                 if count <= MAX_RAW_POINTS:
-                    # Most views can share one bounded scan instead of 24 separate queries.
+                    # Most views can share one bounded scan instead of separate queries.
                     rows = db.execute(
                         f"SELECT ts,{','.join(NETWORK_METRICS)} FROM network_samples "
                         "WHERE ts BETWEEN ? AND ? ORDER BY ts", (start, end)

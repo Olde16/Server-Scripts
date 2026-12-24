@@ -282,8 +282,20 @@ an bitcoin.conf, /etc/nodeblick.env oder der bestehenden Service-Unit.
 ## Netzwerkvergleich: IPv4, IPv6, Tor und I2P
 
 Im Netzwerk-Reiter werden die vier Netztypen nebeneinander ausgewertet:
-Anzahl der Peers, eingehende und ausgehende Verbindungen, arithmetisches
-Mittel der vorhandenen Ping-Messungen sowie Download und Upload in Mbit/s.
+Anzahl der Peers, eingehende und ausgehende Verbindungen, Median der vorhandenen
+Ping-Messungen sowie Download und Upload. Der Median reagiert weniger stark
+auf einzelne langsame Peers. Der bisherige arithmetische Mittelwert bleibt
+als separate Messreihe unter „Verlauf“ erhalten. Neue Median-Spalten werden
+automatisch angelegt; alte Messwerte werden nicht umgedeutet. Die Median-Historie
+beginnt mit dem Update.
+
+Alle Zahlen werden in deutscher Schreibweise angezeigt. Latenzwerte unter einer
+Sekunde erscheinen gerundet in ms, ab einer Sekunde mit höchstens zwei
+Nachkommastellen in s. Zeitverlaufsachsen behalten die angegebene Einheit.
+Kleine Netzwerkraten werden in kbit/s dargestellt; übliche Werte haben höchstens
+zwei Nachkommastellen. Gebühren, BTC-Beträge und sehr feine Diagrammskalen
+behalten bei Bedarf zusätzliche Präzision. In SQLite und der API bleiben
+die numerischen Originalwerte unverändert.
 Die Anzeige „Nutzbar“ beruht auf den Feldern reachable und limited von
 getnetworkinfo; sie beweist keine externe Erreichbarkeit.
 

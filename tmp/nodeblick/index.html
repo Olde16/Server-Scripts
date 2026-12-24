@@ -1566,13 +1566,13 @@ footer {
                             <thead>
                                 <tr>
                                     <th>Netz</th><th>Nutzbar</th><th>Peers</th><th>Eingehend</th><th>Ausgehend</th>
-                                    <th>Ø Ping</th><th>Download</th><th>Upload</th><th>Erfasste Peers</th>
+                                    <th>Median-Ping</th><th>Download</th><th>Upload</th><th>Erfasste Peers</th>
                                 </tr>
                             </thead>
                             <tbody id="networkDetailRows"></tbody>
                         </table>
                     </div>
-                    <p class="hint">„Nutzbar“ laut Bitcoin Core, keine externe Erreichbarkeitsprüfung. Raten sind beobachteter P2P-Traffic (≥ bei unvollständiger Erfassung); keine zusätzlichen Tor-/I2P-Protokolldaten. Andere Netztypen sind nicht enthalten.</p>
+                    <p class="hint">„Nutzbar“ laut Bitcoin Core, keine externe Erreichbarkeitsprüfung. Raten sind beobachteter P2P-Traffic (≥ bei unvollständiger Erfassung); keine zusätzlichen Tor-/I2P-Protokolldaten. Andere Netztypen sind nicht enthalten. Die Latenz ist der Median der gemessenen Peers je Netz; frühere Mittelwerte bleiben im Verlauf separat verfügbar.</p>
                 </section>
                 <div class="resource-row">
                     <div class="legend"><span><i class="pastkey"></i>Historisch</span><span><i class="livekey"></i>Seit Seitenaufruf</span></div>
@@ -1866,7 +1866,8 @@ footer {
                                     <option value="net_ipv4_peers">IPv4 · Peers gesamt</option>
                                     <option value="net_ipv4_inbound">IPv4 · Peers eingehend</option>
                                     <option value="net_ipv4_outbound">IPv4 · Peers ausgehend</option>
-                                    <option value="net_ipv4_ping_ms">IPv4 · Ø Latenz (ms)</option>
+                                    <option value="net_ipv4_median_ping_ms">IPv4 · Median-Latenz (ms)</option>
+                                    <option value="net_ipv4_ping_ms">IPv4 · Mittlere Latenz (ms)</option>
                                     <option value="net_ipv4_down_mbps">IPv4 · Download (Mbit/s)</option>
                                     <option value="net_ipv4_up_mbps">IPv4 · Upload (Mbit/s)</option>
                                 </optgroup>
@@ -1874,7 +1875,8 @@ footer {
                                     <option value="net_ipv6_peers">IPv6 · Peers gesamt</option>
                                     <option value="net_ipv6_inbound">IPv6 · Peers eingehend</option>
                                     <option value="net_ipv6_outbound">IPv6 · Peers ausgehend</option>
-                                    <option value="net_ipv6_ping_ms">IPv6 · Ø Latenz (ms)</option>
+                                    <option value="net_ipv6_median_ping_ms">IPv6 · Median-Latenz (ms)</option>
+                                    <option value="net_ipv6_ping_ms">IPv6 · Mittlere Latenz (ms)</option>
                                     <option value="net_ipv6_down_mbps">IPv6 · Download (Mbit/s)</option>
                                     <option value="net_ipv6_up_mbps">IPv6 · Upload (Mbit/s)</option>
                                 </optgroup>
@@ -1882,7 +1884,8 @@ footer {
                                     <option value="net_onion_peers">Tor · Peers gesamt</option>
                                     <option value="net_onion_inbound">Tor · Peers eingehend</option>
                                     <option value="net_onion_outbound">Tor · Peers ausgehend</option>
-                                    <option value="net_onion_ping_ms">Tor · Ø Latenz (ms)</option>
+                                    <option value="net_onion_median_ping_ms">Tor · Median-Latenz (ms)</option>
+                                    <option value="net_onion_ping_ms">Tor · Mittlere Latenz (ms)</option>
                                     <option value="net_onion_down_mbps">Tor · Download (Mbit/s)</option>
                                     <option value="net_onion_up_mbps">Tor · Upload (Mbit/s)</option>
                                 </optgroup>
@@ -1890,7 +1893,8 @@ footer {
                                     <option value="net_i2p_peers">I2P · Peers gesamt</option>
                                     <option value="net_i2p_inbound">I2P · Peers eingehend</option>
                                     <option value="net_i2p_outbound">I2P · Peers ausgehend</option>
-                                    <option value="net_i2p_ping_ms">I2P · Ø Latenz (ms)</option>
+                                    <option value="net_i2p_median_ping_ms">I2P · Median-Latenz (ms)</option>
+                                    <option value="net_i2p_ping_ms">I2P · Mittlere Latenz (ms)</option>
                                     <option value="net_i2p_down_mbps">I2P · Download (Mbit/s)</option>
                                     <option value="net_i2p_up_mbps">I2P · Upload (Mbit/s)</option>
                                 </optgroup>
@@ -1952,10 +1956,44 @@ footer {
 // DOM, formatting and conversion helpers
 const $ = id => document.getElementById(id);
 const valid = v => v != null && Number.isFinite(Number(v));
-const fmt = (v, d = 0) => !valid(v) ? "—": Number(v).toLocaleString("de-DE", {
-    maximumFractionDigits: d
-});
+// Only format the display; API values, calculations and SQLite remain numeric.
+const numberFormatters = new Map();
+function fmt(v, d = 0) {
+    if (!valid(v)) return "—";
+    if (!numberFormatters.has(d)) {
+        numberFormatters.set(d, new Intl.NumberFormat("de-DE", {
+            useGrouping: true,
+            maximumFractionDigits: d
+        }));
+    }
+    return numberFormatters.get(d).format(Number(v));
+}
 const unit = (v, s, d = 0) => !valid(v) ? "—": fmt(v, d) + " " + s;
+// Readouts use seconds for long pings. Chart axes retain their stated unit.
+function latency(ms) {
+    if (!valid(ms)) return "—";
+    return ms >= 1000 ? unit(ms / 1000, "s", 2) : unit(ms, "ms");
+}
+// A small nonzero rate should not be displayed as zero due to rounding.
+function trafficRate(mbps) {
+    if (!valid(mbps)) return "—";
+    if (mbps > 0 && mbps < 0.00001) return unit(mbps * 1e6, "bit/s", 2);
+    return mbps > 0 && mbps < 0.1
+        ? unit(mbps * 1000, "kbit/s", 2)
+        : unit(mbps, "Mbit/s", 2);
+}
+// Preserve enough precision for narrow chart ranges, without displaying
+// unnecessary trailing zeroes. This affects labels only.
+function tickDecimals(step, minimum = 0) {
+    return Math.max(minimum, Math.min(8, step > 0 ? Math.ceil(-Math.log10(step)) + 1 : minimum));
+}
+const isPingMetric = key => key === "ping_ms" || key.endsWith("_ping_ms");
+const isRateMetric = key => key.endsWith("_mbps");
+const isFeeMetric = key => /^fee[0-9]+$/.test(key) ||
+    ["min_fee", "relay_fee", "incremental_fee", "average_fee", "peer_filter_median"].includes(key);
+function metricDecimals(key) {
+    return key === "fees_btc" ? 8 : isFeeMetric(key) ? 3 : key.startsWith("fee_bin") ? 3 : 2;
+}
 const eurFormat = new Intl.NumberFormat("de-DE", {
     style: "currency",
     currency: "EUR"
@@ -2095,8 +2133,8 @@ function renderRelay(summary, section) {
     panel.hidden = !summary;
     if (!summary) return;
     const threshold = summary.threshold;
-    $("relayComparison").textContent = valid(threshold) ? "Eigenes Relay-Minimum: " + unit(threshold, "sat/vB", 4) + " · " + fmt(summary.relay_enabled) + " von " + fmt(summary.total) + " Peers mit TX-Relay": "Eigenes Relay-Minimum unbekannt · " + fmt(summary.relay_enabled) + " Peers mit TX-Relay";
-    $("peerFilterMedian").textContent = "Median positiver Filter: " + unit(summary.median_filter, "sat/vB", 4) + (section?.stale ? " · veraltet": "");
+    $("relayComparison").textContent = valid(threshold) ? "Eigenes Relay-Minimum: " + formatMetric("relay_fee", threshold) + " sat/vB" + " · " + fmt(summary.relay_enabled) + " von " + fmt(summary.total) + " Peers mit TX-Relay": "Eigenes Relay-Minimum unbekannt · " + fmt(summary.relay_enabled) + " Peers mit TX-Relay";
+    $("peerFilterMedian").textContent = "Median positiver Filter: " + unit(summary.median_filter, "sat/vB", summary.median_filter > 0 && summary.median_filter < 0.001 ? 4 : 3) + (section?.stale ? " · veraltet": "");
     const groups = [["low", "≤ eigenes Minimum", "#78d6a5"], ["high", "> eigenes Minimum", "#f7a94d"], ["none", "Kein positiver Filter", "#a6a2ff"], ["off", "Kein TX-Relay", "#6c7788"], ["unknown", "Unbekannt", "#454d59"]];
     const stats = $("relaySummary"), bar = $("relayBar");
     stats.replaceChildren();
@@ -2140,7 +2178,7 @@ function renderPeers(section, summary) {
         return;
     }
     renderRelay(summary, section);
-    $("peerPing").textContent = unit(detail.median_ping_ms, "ms", 1);
+    $("peerPing").textContent = latency(detail.median_ping_ms);
     $("peerAge").textContent = duration(detail.average_age_min);
     $("peerVersions").textContent = fmt(detail.versions.length);
     $("peerDetails").textContent = "Peer-Details (" + fmt(detail.peers.length) + ")";
@@ -2181,7 +2219,7 @@ function renderPeers(section, summary) {
     const stand = section.updated ? Date.parse(section.updated) / 1000: null;
     for (const peer of [...detail.peers].sort((a, b) => Number(b.inbound) - Number(a.inbound) || (a.id ?? 0) - (b.id ?? 0))) {
         const tr = document.createElement("tr"), direction = peer.inbound ? "Eingehend": "Ausgehend";
-        const values = [fmt(peer.id), direction, peer.version, peer.network + " / " + peer.transport, unit(peer.ping_ms, "ms", 1), duration(peer.age_min), dataSize(peer.received), dataSize(peer.sent)];
+        const values = [fmt(peer.id), direction, peer.version, peer.network + " / " + peer.transport, latency(peer.ping_ms), duration(peer.age_min), dataSize(peer.received), dataSize(peer.sent)];
         for (const v of values) {
             const td = document.createElement("td");
             td.textContent = v;
@@ -2191,7 +2229,7 @@ function renderPeers(section, summary) {
         const detailRow = document.createElement("tr");
         const rate = peer.fee_filter, positive = valid(rate) && rate > 0, threshold = summary?.threshold;
         const relay = peer.connection_type === "block-relay-only" || peer.relaytxes === false ? false: peer.relaytxes;
-        const rateText = positive ? (rate >= 1e6 ? compact(rate): fmt(rate, 4)): valid(rate) ? "0 · kein positiver Filter": "—";
+        const rateText = positive ? (rate >= 1e6 ? compact(rate): formatMetric("peer_filter_median", rate)): valid(rate) ? "0 · kein positiver Filter": "—";
         const services = Array.isArray(peer.services) ? (peer.services.join(", ") || "Keine bekannten"): (peer.service_bits || "—");
         const items = [fmt(peer.id), direction, rateText, relay === true ? "An": relay === false ? "Aus": "—", connectionLabels[peer.connection_type] || peer.connection_type || "—", services, fmt(peer.synced_blocks), lastPeerEvent(peer.last_transaction, stand), lastPeerEvent(peer.last_block, stand)];
         for (const [i, v] of items.entries()) {
@@ -2215,12 +2253,18 @@ function renderPeers(section, summary) {
 }
 const metricValue = v => metric === "vbytes" ? v / 1e6: v;
 
-function valText(v, axis = false) {
-    if (!valid(v)) return "—";
-    if (metric === "difficulty") return axis ? compact(v): fmt(v, 2);
-    if (metric === "btc_eur") return eur(v);
-    const decimals = metric === "fees_btc" ? 8: metric.startsWith("fee") || ["min_fee", "relay_fee", "incremental_fee", "average_fee", "peer_filter_median"].includes(metric) ? (axis ? 3: 6): (axis ? 2: 4);
-    return fmt(v, decimals);
+function formatMetric(key, value, axis = false, step = 0) {
+    if (!valid(value)) return "—";
+    if (key === "difficulty") return axis ? compact(value) : fmt(value, 2);
+    if (key === "btc_eur") return eur(value);
+    if (!axis && isPingMetric(key)) return latency(value);
+    if (!axis && isRateMetric(key)) return trafficRate(value);
+    const decimals = isPingMetric(key) ? 0 : metricDecimals(key);
+    const precision = !axis && isFeeMetric(key) && value > 0 && value < 0.001 ? 4 : decimals;
+    return fmt(value, axis ? tickDecimals(step, precision) : precision);
+}
+function valText(v, axis = false, step = 0) {
+    return formatMetric(metric, v, axis, step);
 }
 
 function tickTime(t, span) {
@@ -2385,7 +2429,7 @@ function chart() {
     let markup = "";
     for (let i = 0; i < 5; i++) {
         const y = t + i * (h - t - b) / 4, v = high - (high - low) * i / 4;
-        markup += '<line x1="' + l + '" y1="' + y + '" x2="' + (w - r) + '" y2="' + y + '" stroke="#2b3038"/><text x="' + (l - 7) + '" y="' + (y + 4) + '" text-anchor="end" fill="#a0a9b5" font-size="11">' + (Math.abs(v) >= 10000 ? compact(v): valText(v, true).replace(" €", "")) + '</text>';
+        markup += '<line x1="' + l + '" y1="' + y + '" x2="' + (w - r) + '" y2="' + y + '" stroke="#2b3038"/><text x="' + (l - 7) + '" y="' + (y + 4) + '" text-anchor="end" fill="#a0a9b5" font-size="11">' + (Math.abs(v) >= 10000 ? compact(v): valText(v, true, (high - low) / 4).replace(" €", "")) + '</text>';
     }
     for (let i = 0; i <= (w < 420 ? 2: 4); i++) {
         const n = w < 420 ? 2: 4, ts = start + i * (end - start) / n, x = px(ts);
@@ -2548,7 +2592,7 @@ function render(data) {
     if (activeTab === "chain") renderBlocks();
     if (!s) return;
     s.fees.forEach(x => {
-        $("fee" + x.target).textContent = fmt(x.rate, 4);
+        $("fee" + x.target).textContent = formatMetric("fee2", x.rate);
         $("target" + x.target).textContent = x.actual_target && x.actual_target !== x.target ? "Schätzung: " + x.actual_target + " Blöcke": x.target + " Blöcke";
     });
     $("feeNote").textContent = s.fees.some(f => f.rate == null)
@@ -2586,8 +2630,8 @@ function render(data) {
     $("pruneMeter").hidden = prunePct == null;
     $("prunePercent").textContent = unit(prunePct, "%", 1);
     $("prunefill").style.width = Math.min(prunePct || 0, 100) + "%";
-    $("down").textContent = unit(n.down_mbps, "Mbit/s", 2);
-    $("up").textContent = unit(n.up_mbps, "Mbit/s", 2);
+    $("down").textContent = trafficRate(n.down_mbps);
+    $("up").textContent = trafficRate(n.up_mbps);
     $("peers").textContent = fmt(n.connections);
     $("directions").textContent = fmt(n.inbound) + " / " + fmt(n.outbound);
     $("sent").textContent = dataSize(n.sent);
@@ -2684,7 +2728,7 @@ const networkGraphSpecs = [
     ["Peers gesamt", "peers", ""],
     ["Eingehende Peers", "inbound", ""],
     ["Ausgehende Peers", "outbound", ""],
-    ["Ø Latenz", "ping_ms", "ms"],
+    ["Median-Latenz", "median_ping_ms", "ms"],
     ["Download", "down_mbps", "Mbit/s"],
     ["Upload", "up_mbps", "Mbit/s"]
 ];
@@ -2717,12 +2761,12 @@ function renderNetworkBreakdown(section, availability) {
         name.append(label);
         row.append(name);
         const rate = value => valid(value)
-            ? (stats.complete ? "" : "≥ ") + unit(value, "Mbit/s", 4) : "—";
+            ? (stats.complete ? "" : "≥ ") + trafficRate(value) : "—";
         const coverage = valid(stats.seconds)
             ? fmt(stats.matched) + " / " + fmt(stats.peers) : "—";
         for (const value of [
             reachable, fmt(stats.peers), fmt(stats.inbound), fmt(stats.outbound),
-            unit(stats.ping_ms, "ms", 1), rate(stats.down_mbps),
+            latency(stats.median_ping_ms), rate(stats.down_mbps),
             rate(stats.up_mbps), coverage
         ]) row.append(el("td", null, value));
         if (stats.seconds && !stats.complete) {
@@ -2733,7 +2777,9 @@ function renderNetworkBreakdown(section, availability) {
 }
 
 function networkValue(value, label) {
-    return label ? unit(value, label, label === "ms" ? 1 : 4) : fmt(value, 2);
+    if (label === "ms") return latency(value);
+    if (label === "Mbit/s") return trafficRate(value);
+    return fmt(value, 2);
 }
 
 function buildNetworkCharts() {
@@ -2821,7 +2867,7 @@ function paintNetworkChart(card) {
     for (let i = 0; i <= 3; i++) {
         const yy = t + i * (h - t - b) / 3;
         const value = high * (1 - i / 3);
-        const tick = fmt(value, card.units === "Mbit/s" ? 4 : card.units === "ms" ? 1 : 0);
+        const tick = fmt(value, card.units === "Mbit/s" ? tickDecimals(high / 3, 2) : 0);
         markup += '<line x1="' + l + '" y1="' + yy + '" x2="' + (w-r)
             + '" y2="' + yy + '" stroke="#2b3038"/><text x="' + (l-6)
             + '" y="' + (yy+4) + '" text-anchor="end" fill="#a0a9b5" font-size="10">' + tick + '</text>';
@@ -2902,12 +2948,11 @@ function metricLabel(key) {
     return option?.textContent || key;
 }
 
-function trendValue(key, value, axis = false) {
+function trendValue(key, value, axis = false, step = 0) {
     if (!valid(value)) return "—";
-    const v = key === "vbytes" ? value / 1e6: value;
-    if (key === "difficulty") return axis ? compact(v): fmt(v, 2);
-    if (key === "btc_eur") return eur(v);
-    return axis && Math.abs(v) >= 10000 ? compact(v): fmt(v, key === "fees_btc" ? 8: key.startsWith("fee") || ["min_fee", "average_fee", "peer_filter_median"].includes(key) ? 6: axis ? 2: 4);
+    const v = key === "vbytes" ? value / 1e6 : value;
+    if (axis && Math.abs(v) >= 10000) return compact(v);
+    return formatMetric(key, v, axis, key === "vbytes" ? step / 1e6 : step);
 }
 
 function buildTrends(tab) {
@@ -2981,7 +3026,7 @@ function paintTrend(c) {
     let markup = "";
     for (let i = 0; i < 4; i++) {
         const yy = t + i * (h - t - b) / 3, v = hi - i * (hi - lo) / 3;
-        markup += '<line x1="' + l + '" y1="' + yy + '" x2="' + (w - r) + '" y2="' + yy + '" stroke="#2b3038"/><text x="' + (l - 6) + '" y="' + (yy + 4) + '" text-anchor="end" fill="#a0a9b5" font-size="10">' + trendValue(c.key, v, true) + '</text>';
+        markup += '<line x1="' + l + '" y1="' + yy + '" x2="' + (w - r) + '" y2="' + yy + '" stroke="#2b3038"/><text x="' + (l - 6) + '" y="' + (yy + 4) + '" text-anchor="end" fill="#a0a9b5" font-size="10">' + trendValue(c.key, v, true, (hi - lo) / 3) + '</text>';
     }
     for (let i = 0; i <= 3; i++) {
         const ts = start + i * (end - start) / 3;
@@ -3135,15 +3180,15 @@ function renderResources() {
     for (const [key, current, rate] of [["Down", n?.down_mbps, rates.down], ["Up", n?.up_mbps, rates.up], ["Peers", n?.connections, null]]) {
         const entered = Number($("ref" + key).value), ref = entered > 0 && Number.isFinite(entered) ? entered: refDefaults[key], pct = ref > 0 ? ratio(current, ref, 100): null;
         $("usage" + key).textContent = unit(pct, "%", 2);
-        $("usage" + key + "Rate").textContent = key === "Peers" ? fmt(current) + " von " + fmt(ref): unit(current, "Mbit/s", 2) + " von " + fmt(ref);
+        $("usage" + key + "Rate").textContent = key === "Peers" ? fmt(current) + " von " + fmt(ref): trafficRate(current) + " von " + fmt(ref);
         $("usage" + key + "Bar").style.width = Math.min(100, Math.max(0, pct || 0)) + "%";
-        $("usage" + key + "P95").textContent = key === "Peers" ? "Nur Referenz, keine ermittelte Slot-Grenze.": "P95 · 24 h: " + unit(rate?.p95, "Mbit/s", 2) + " · " + unit(ratio(rate?.p95, ref, 100), "%", 2);
+        $("usage" + key + "P95").textContent = key === "Peers" ? "Nur Referenz, keine ermittelte Slot-Grenze.": "P95 · 24 h: " + trafficRate(rate?.p95) + " · " + unit(ratio(rate?.p95, ref, 100), "%", 2);
     }
     $("coverage").textContent = stats.error || (!stats.seconds ? "Warte auf Messintervalle": duration(stats.seconds / 60) + " von 24 h erfasst");
     $("dayUp").textContent = unit(stats.sent_gb, "GB", 3);
     $("dayDown").textContent = unit(stats.received_gb, "GB", 3);
-    $("dayAvg").textContent = unit(rates.up?.avg, "Mbit/s", 2) + " / " + unit(rates.down?.avg, "Mbit/s", 2);
-    $("dayPeak").textContent = unit(rates.up?.peak, "Mbit/s", 2) + " / " + unit(rates.down?.peak, "Mbit/s", 2);
+    $("dayAvg").textContent = trafficRate(rates.up?.avg) + " / " + trafficRate(rates.down?.avg);
+    $("dayPeak").textContent = trafficRate(rates.up?.peak) + " / " + trafficRate(rates.down?.peak);
     const target = n?.uploadtarget;
     $("uploadTarget").textContent = target?.target === 0 ? "Kein Ziel (0)": dataSize(target?.target);
     $("uploadReached").textContent = target?.target === 0 ? "—": target?.target_reached === true ? "Ja": target?.target_reached === false ? "Nein": "—";

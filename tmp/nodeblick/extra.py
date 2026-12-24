@@ -411,7 +411,10 @@ class NetworkTraffic:
                 "peers": len(group),
                 "inbound": inbound,
                 "outbound": len(group) - inbound,
+                # Keep the mean for existing historical series; new charts use
+                # the median so that a few slow peers do not dominate the result.
                 "ping_ms": statistics.mean(pings) if pings else None,
+                "median_ping_ms": statistics.median(pings) if pings else None,
                 "down_mbps": None,
                 "up_mbps": None
             }
