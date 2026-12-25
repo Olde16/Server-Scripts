@@ -170,6 +170,50 @@ TRAFFIC_COLUMNS = tuple(f"{direction}_{group}" for direction in ("sent", "receiv
 HISTORY_TABLES = ("samples", "peer_traffic", "network_samples")
 
 
+def block_forecast(advances, coverage):
+    """Fit a constant-rate Poisson model to observed count / exposure.
+
+    The exponential waiting time is memoryless. The approximate 95% rate
+    interval uses the log-rate standard error 1/sqrt(N); it captures counting
+    uncertainty only (not future hashrate or difficulty changes).
+    """
+    if advances < MIN_FORECAST_BLOCKS or coverage < MIN_FORECAST_COVERAGE:
+        return None
+    rate = advances / coverage
+    mean = 1 / rate
+    uncertainty = math.exp(1.96 / math.sqrt(advances))
+    return {
+        "model": "poisson_constant_rate",
+        "rate_per_second": rate,
+        "rate_low_per_second": rate / uncertainty,
+        "rate_high_per_second": rate * uncertainty,
+        "mean_seconds": mean,
+        "median_seconds": mean * math.log(2),
+        "p90_seconds": mean * math.log(10),
+        "probabilities": [
+            {"minutes": minutes, "probability": -math.expm1(-minutes * 60 * rate)}
+            for minutes in (5, 10, 20, 30, 60)
+        ],
+    }
+
+
+def empirical_block_cdf(seconds):
+    """Exact empirical CDF of complete observed intervals, not a forecast.
+
+    Count all intervals, including those longer than the plotted 60 minutes.
+    Group tied values (sampling resolution) into one cumulative step.
+    """
+    counts = {}
+    for value in seconds:
+        counts[value] = counts.get(value, 0) + 1
+    cumulative = 0
+    points = []
+    for value, count in sorted(counts.items()):
+        cumulative += count
+        points.append({"seconds": value, "count": cumulative})
+    return {"count": len(seconds), "points": points}
+
+
 def block_observations(rows, start, end, smooth=0, session=None):
     """Estimate block-arrival rate from consecutive, synchronized tip observations.
 
@@ -218,7 +262,7 @@ def block_observations(rows, start, end, smooth=0, session=None):
                 advances += advance
                 if advance == 1:
                     if seen_at is not None:
-                        intervals.append((ts, (ts - seen_at) / 60, segment))
+                        intervals.append((ts, ts - seen_at, segment))
                     seen_at = ts
                     last_observed_tip = {"ts": ts, "height": int(height)}
                 elif advance > 1:
@@ -232,20 +276,18 @@ def block_observations(rows, start, end, smooth=0, session=None):
                 segment += 1
         previous = (ts, height, header_time)
 
-    values = [value * 60 for _, value, _ in intervals]
-    forecast = None
-    if advances >= MIN_FORECAST_BLOCKS and coverage >= MIN_FORECAST_COVERAGE:
-        # Poisson arrival approximation: censored waiting periods also count.
-        mean = coverage / advances
-        forecast = {
-            "mean_seconds": mean,
-            "median_seconds": mean * math.log(2),
-            "p90_seconds": mean * math.log(10),
-            "probabilities": [
-                {"minutes": minutes, "probability": -math.expm1(-minutes * 60 / mean)}
-                for minutes in (5, 10, 20, 30, 60)
-            ],
-        }
+    values = [seconds for _, seconds, _ in intervals]
+    # The rate estimate includes incomplete waiting periods at window edges.
+    # Do not present an old or unsynchronized observation as a live forecast.
+    latest_sample_ts = previous[0] if previous is not None else None
+    current = latest_sample_ts is not None and 0 <= end - latest_sample_ts <= GAP_SECONDS
+    forecast = block_forecast(advances, coverage) if current else None
+    if forecast is not None:
+        forecast_status = "ready"
+    elif advances < MIN_FORECAST_BLOCKS or coverage < MIN_FORECAST_COVERAGE:
+        forecast_status = "insufficient"
+    else:
+        forecast_status = "stale"
 
     bins = [
         {"label": "< 2 min", "count": 0},
@@ -260,10 +302,12 @@ def block_observations(rows, start, end, smooth=0, session=None):
         index = sum(seconds >= limit * 60 for limit in limits)
         bins[index]["count"] += 1
 
-    chart_rows = intervals
+    # Only the historical time plot is smoothed. The forecast, empirical
+    # distribution and last completed interval always use original samples.
+    chart_rows = [(ts, seconds / 60, segment) for ts, seconds, segment in intervals]
     if smooth:
         threshold = end + 1 if session is None else session
-        chart_rows = smoothed_samples(intervals, smooth, threshold)
+        chart_rows = smoothed_samples(chart_rows, smooth, threshold)
     points = []
     old_segment = None
     for ts, value, segment in chart_rows:
@@ -286,10 +330,13 @@ def block_observations(rows, start, end, smooth=0, session=None):
         "longest_interval_seconds": max(values) if values else None,
         "last_observed_tip": last_observed_tip,
         "last_interval": (
-            {"ts": intervals[-1][0], "seconds": intervals[-1][1] * 60}
+            {"ts": intervals[-1][0], "seconds": intervals[-1][1]}
             if intervals else None
         ),
         "forecast": forecast,
+        "forecast_status": forecast_status,
+        "latest_sample_ts": latest_sample_ts,
+        "empirical_cdf": empirical_block_cdf(values),
         "bins": bins,
         "points": points,
         "smooth": smooth,

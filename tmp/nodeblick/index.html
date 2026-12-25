@@ -1198,7 +1198,7 @@ footer {
 /* Block interval analysis */
 .block-summary {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
     margin: 18px 0 14px;
 }
@@ -1213,7 +1213,31 @@ footer {
 }
 
 .forecast-plot {
-    height: 128px;
+    height: 190px;
+    margin-top: 10px;
+}
+
+.forecast-legend {
+    margin-top: 12px;
+    gap: 8px 18px;
+}
+
+.forecast-legend i {
+    width: 18px;
+    height: 3px;
+    border-radius: 2px;
+    vertical-align: middle;
+}
+
+.forecast-legend .model-key { background: #78d6a5; }
+.forecast-legend .empirical-key { background: #a6a2ff; }
+.forecast-legend .uncertainty-key {
+    height: 9px;
+    background: rgba(120, 214, 165, .20);
+    border: 1px solid rgba(120, 214, 165, .42);
+}
+
+.forecast-method {
     margin-top: 10px;
 }
 
@@ -1243,11 +1267,23 @@ footer {
 }
 
 @media (max-width: 750px) {
-    .block-summary, .block-details {
+    .block-summary {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .block-details {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .blockplot {
         height: 185px;
+    }
+}
+@media (max-width: 420px) {
+    .block-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .block-summary > div:first-child {
+        grid-column: 1 / -1;
     }
 }
 
@@ -1637,29 +1673,34 @@ footer {
                             <div class="hint" id="blockLastSeen">Letzter vollständiger Abstand</div>
                         </div>
                         <div>
-                            <div class="eyebrow">Erwartete Wartezeit ab jetzt</div>
-                            <div class="big forecast-value" id="nextBlockMean">—</div>
-                            <div class="hint" id="blockForecastNote">Historische Schätzung</div>
+                            <div class="eyebrow">50 % · bis ca.</div>
+                            <div class="big forecast-value" id="nextBlockMedian">—</div>
+                            <div class="hint" id="nextBlockMedianWait">—</div>
                         </div>
                         <div>
-                            <div class="eyebrow">50 % Wahrscheinlichkeit bis</div>
-                            <div class="big" id="nextBlockMedian">—</div>
-                            <div class="hint" id="nextBlockP90">90 %: —</div>
-                        </div>
-                        <div>
-                            <div class="eyebrow">Chance innerhalb 60 min</div>
-                            <div class="big" id="nextBlockHour">—</div>
-                            <div class="hint" id="nextBlockLate">Danach: —</div>
+                            <div class="eyebrow">90 % · bis ca.</div>
+                            <div class="big forecast-value" id="nextBlockP90">—</div>
+                            <div class="hint" id="nextBlockP90Wait">—</div>
                         </div>
                     </div>
-                    <div class="hint">Wahrscheinlichkeit, dass mindestens ein neuer Block bis zum jeweiligen Zeitpunkt erscheint</div>
+                    <div class="hint" id="blockForecastNote">Warte auf historische Blockdaten</div>
+                    <div class="legend forecast-legend" aria-label="Kurven und Unsicherheitsband">
+                        <span id="forecastModelLegend" hidden><i class="model-key"></i>Prognose ab jetzt (Poisson)</span>
+                        <span id="forecastUncertaintyLegend" hidden><i class="uncertainty-key"></i>95-%-Ratenunsicherheit (ca.)</span>
+                        <span id="forecastEmpiricalLegend" hidden><i class="empirical-key"></i><span id="forecastEmpiricalLabel">Historische Blockabstände</span></span>
+                    </div>
                     <div class="forecast-plot" id="blockForecastPlot">
-                        <div class="empty" id="blockForecastEmpty">Noch keine belastbare Prognose.</div>
+                        <div class="empty" id="blockForecastEmpty">Noch keine ausreichenden Blockdaten.</div>
                         <svg id="blockForecastSvg" hidden role="img"
-                             aria-label="Kumulative Wahrscheinlichkeit eines neuen Blocks innerhalb der nächsten 60 Minuten"></svg>
+                             aria-label="Modellierte Wahrscheinlichkeit ab jetzt und empirische Verteilung historischer Blockabstände über 60 Minuten"></svg>
                     </div>
                     <div class="hint blockhint" id="blockForecastReadout"></div>
-                    <p class="hint">Näherung bei ungefähr konstanter Mining-Rate, kein Countdown. Zielwert im Bitcoin-Mainnet: 10 Minuten je Block im Mittel.</p>
+                    <details class="forecast-method">
+                        <summary>Wie wird die Prognose berechnet?</summary>
+                        <p class="hint">Blockrate λ = beobachtete Höhenfortschritte / gültige Messzeit. Bei annähernd konstanter Mining-Rate modelliert Nodeblick Blockankünfte als Poisson-Prozess: P(T ≤ t) = 1 − exp(−λt). Aus dieser Verteilung folgen die Zeitpunkte für 50 % und 90 %. Die Restwartezeit hängt im Modell nicht vom Alter des letzten Blocks ab.</p>
+                        <p class="hint">Die violette Treppenkurve zeigt den Anteil vollständig beobachteter Blockabstände von höchstens t Minuten, einschließlich langer Abstände im Nenner. Sie ist eine historische Referenz aus demselben Messfenster, kein unabhängiger Modelltest und keine eigene Restzeitprognose. Glättung verändert diese Daten nicht. Nicht vollständig erfasste Abstände fehlen in dieser Kurve; Messauflösung und Randverluste können sie verzerren.</p>
+                        <p class="hint">Das grüne Band zeigt nur die ungefähre 95-%-Unsicherheit der aus der Anzahl geschätzten Rate (logarithmische Normalnäherung). Es erfasst keine zukünftigen Änderungen von Hashrate oder Schwierigkeit. Die kürzere Zeitspanne ist aktueller, aber stärker durch Zufall geprägt. Zielwert im Bitcoin-Mainnet: 10 Minuten je Block im Mittel.</p>
+                    </details>
                 </section>
                 <section class="card">
                     <div class="sectionhead">
@@ -3288,13 +3329,22 @@ function minutesLabel(seconds) {
     return seconds < 60 ? unit(seconds, "s", 0) : duration(seconds / 60);
 }
 
-function forecastWindow(seconds) {
+// Use a single reference time for the KPIs and the entire graph, rounding
+// the clock time up to a whole minute so "bis ca." is never too early.
+function forecastTime(seconds, reference) {
     if (!valid(seconds)) return "—";
-    return seconds > 3600 ? minutesLabel(seconds) : minutesLabel(seconds) + " · bis ca. " + toTime(Date.now() + seconds * 1000);
+    const timestamp = Math.ceil((reference + seconds * 1000) / 60000) * 60000;
+    const time = toTime(timestamp);
+    const day = new Date(timestamp).toLocaleDateString("de-DE");
+    const today = new Date(reference).toLocaleDateString("de-DE");
+    return day === today ? time : new Date(timestamp).toLocaleDateString("de-DE", {
+        day: "2-digit", month: "2-digit"
+    }) + " " + time;
 }
 
 function formatProbability(probability) {
     if (!valid(probability)) return "—";
+    if (probability === 0) return "0 %";
     if (probability > 0.9999) return "> 99,99 %";
     if (probability < 0.0001) return "< 0,01 %";
     return unit(probability * 100, "%", 2);
@@ -3302,54 +3352,78 @@ function formatProbability(probability) {
 
 function renderBlocks() {
     const stats = blockData || {};
-    const forecast = nodeConnected ? stats.forecast : null;
+    const reference = Date.now();
+    // Reject a forecast from stale cached block history even if the core
+    // status poll has meanwhile recovered or continued independently.
+    const snapshotTime = Date.parse(lastSnapshot?.time) / 1000;
+    const fresh = valid(stats.latest_sample_ts) && valid(stats.end) &&
+        stats.latest_sample_ts <= stats.end && stats.end - stats.latest_sample_ts <= 180 &&
+        (!valid(snapshotTime) || snapshotTime - stats.latest_sample_ts <= 180);
+    const forecast = nodeConnected && !stats.error && fresh ? stats.forecast : null;
     const currentInterval = stats.last_interval;
+    const empirical = stats.empirical_cdf;
     const hourlyProbability = forecast?.probabilities?.find(p => p.minutes === 60)?.probability;
+    const coverageRatio = ratio(stats.coverage_seconds, stats.end - stats.start, 100);
 
     $("blockCoverage").textContent = stats.error || (
         !valid(stats.coverage_seconds)
             ? "Warte auf historische Blockdaten"
-            : duration(stats.coverage_seconds / 60) + " Messzeit · " +
-              fmt(stats.height_advances) + " Höhenfortschritte" +
-              (stats.skipped_heights ? " · " + fmt(stats.skipped_heights) + " übersprungen" : "")
+            : duration(stats.coverage_seconds / 60) + " Messzeit" +
+              (valid(coverageRatio) ? " (" + fmt(coverageRatio, 1) + " % des Zeitraums)" : "") +
+              " · " + fmt(stats.height_advances) + " Höhenfortschritte" +
+              (stats.skipped_heights ? " · " + fmt(stats.skipped_heights) + " nicht einzeln erfasst" : "")
     );
     $("blockIntervalLast").textContent = minutesLabel(currentInterval?.seconds);
     $("blockLastSeen").textContent = currentInterval
         ? "Beobachtet " + new Date(currentInterval.ts * 1000).toLocaleString("de-DE")
-        : "Letzter vollständiger Abstand";
-    $("nextBlockMean").textContent = minutesLabel(forecast?.mean_seconds);
-    $("nextBlockMedian").textContent = forecast
-        ? (forecast.median_seconds <= 3600
-            ? toTime(Date.now() + forecast.median_seconds * 1000)
-            : "in " + minutesLabel(forecast.median_seconds))
-        : "—";
-    $("nextBlockP90").textContent = "90 %: " + forecastWindow(forecast?.p90_seconds);
-    $("nextBlockHour").textContent = formatProbability(hourlyProbability);
-    $("nextBlockLate").textContent = "Danach: " + formatProbability(
-        valid(hourlyProbability) ? 1 - hourlyProbability : null
-    );
-    $("blockForecastNote").textContent = !nodeConnected
-        ? "Keine aktuelle synchronisierte Node"
-        : forecast
-            ? "Statistische Schätzung"
-            : "Mind. 10 Höhenfortschritte und 1 h Messzeit";
+        : "Kein vollständiger Abstand";
+    $("nextBlockMedian").textContent = forecastTime(forecast?.median_seconds, reference);
+    $("nextBlockP90").textContent = forecastTime(forecast?.p90_seconds, reference);
+    $("nextBlockMedianWait").textContent = forecast ? "in " + minutesLabel(forecast.median_seconds) : "—";
+    $("nextBlockP90Wait").textContent = forecast ? "in " + minutesLabel(forecast.p90_seconds) : "—";
+
+    $("blockForecastNote").textContent = forecast
+        ? "Poisson-Modell · " + unit(forecast.rate_per_second * 3600, "Blöcke/h", 2) +
+          " · mittlere Wartezeit " + minutesLabel(forecast.mean_seconds) +
+          " · innerhalb 60 min: " + formatProbability(hourlyProbability) +
+          (forecast.p90_seconds > 3600 ? " · 90-%-Zeitpunkt außerhalb der Kurve" : "")
+        : !nodeConnected
+            ? "Keine Live-Prognose: Node nicht aktuell synchronisiert."
+            : stats.error
+                ? stats.error
+                : stats.forecast_status === "stale" || (stats.forecast && !fresh)
+                    ? "Keine Live-Prognose: Blockmessung nicht aktuell."
+                    : "Prognose ab 10 Höhenfortschritten und 1 h gültiger Messzeit.";
+
     $("blockIntervalMean").textContent = minutesLabel(stats.mean_interval_seconds);
     $("blockIntervalMedian").textContent = minutesLabel(stats.median_interval_seconds);
     $("blockIntervalMin").textContent = minutesLabel(stats.shortest_interval_seconds);
     $("blockIntervalMax").textContent = minutesLabel(stats.longest_interval_seconds);
     $("blockIntervalsCount").textContent = fmt(stats.interval_count);
     composition("blockIntervalBins", (stats.bins || []).map(b => [b.label, b.count]));
-    drawBlockForecast(forecast);
+    drawBlockForecast(forecast, empirical, reference);
     drawBlockPlot(stats);
 }
 
-// The exponential arrival model gives a cumulative probability, not an ETA.
-function drawBlockForecast(forecast) {
+// The fitted exponential model and the empirical distribution are different
+// quantities: future residual waiting time and completed historical intervals.
+function drawBlockForecast(forecast, empirical, reference) {
     const svg = $("blockForecastSvg");
     const empty = $("blockForecastEmpty");
     const readout = $("blockForecastReadout");
-    const mean = forecast?.mean_seconds;
-    const available = valid(mean) && mean > 0;
+    const rate = forecast?.rate_per_second;
+    const model = valid(rate) && rate > 0;
+    const lowRate = forecast?.rate_low_per_second;
+    const highRate = forecast?.rate_high_per_second;
+    const band = model && valid(lowRate) && valid(highRate) && lowRate > 0 &&
+        lowRate <= rate && rate <= highRate;
+    const count = empirical?.count || 0;
+    const observed = count > 0 && Array.isArray(empirical?.points);
+    const available = model || observed;
+    $("forecastModelLegend").hidden = !model;
+    $("forecastUncertaintyLegend").hidden = !band;
+    $("forecastEmpiricalLegend").hidden = !observed;
+    $("forecastEmpiricalLabel").textContent = "Historisch (" + fmt(count) + " Abstände)";
     svg.toggleAttribute("hidden", !available);
     empty.hidden = available;
     if (!available) {
@@ -3358,16 +3432,17 @@ function drawBlockForecast(forecast) {
     }
 
     const w = Math.max(280, $("blockForecastPlot").clientWidth || 980);
-    const h = $("blockForecastPlot").clientHeight || 128;
-    const left = 43, right = 12, top = 9, bottom = 25;
+    const h = $("blockForecastPlot").clientHeight || 190;
+    const left = 43, right = 12, top = 10, bottom = 25;
     const base = h - bottom;
     const x = minute => left + minute / 60 * (w - left - right);
     const y = probability => top + (1 - probability) * (base - top);
-    const probability = minute => -Math.expm1(-minute * 60 / mean);
+    const probability = (minute, lambda = rate) => -Math.expm1(-minute * 60 * lambda);
+    const coordinate = (minute, fraction) => x(minute).toFixed(2) + " " + y(fraction).toFixed(2);
     svg.setAttribute("viewBox", "0 0 " + w + " " + h);
 
     let grid = "";
-    for (const fraction of [0, 0.5, 1]) {
+    for (const fraction of [0, 0.5, 0.9, 1]) {
         const yy = y(fraction);
         grid += '<line x1="' + left + '" x2="' + (w - right) +
                 '" y1="' + yy + '" y2="' + yy + '" stroke="#303640"/>' +
@@ -3379,37 +3454,63 @@ function drawBlockForecast(forecast) {
     for (let minute = 0; minute <= 60; minute += step) {
         grid += '<text x="' + x(minute) + '" y="' + (h - 5) +
                 '" text-anchor="' + (minute === 0 ? "start" : minute === 60 ? "end" : "middle") +
-                '" fill="#a0a9b5" font-size="10">' +
-                (minute === 0 ? "Jetzt" : "+" + minute + " min") + '</text>';
+                '" fill="#a0a9b5" font-size="10">' + minute + ' min</text>';
     }
 
-    let line = "";
-    for (let minute = 0; minute <= 60; minute++) {
-        line += (minute === 0 ? "M" : "L") +
-                x(minute).toFixed(2) + " " + y(probability(minute)).toFixed(2) + " ";
+    let markup = grid;
+    const minutes = Array.from({length: 121}, (_, i) => i / 2);
+    if (band) {
+        const upper = minutes.map((m, i) => (i ? "L" : "M") + coordinate(m, probability(m, highRate)));
+        const lower = [...minutes].reverse().map(m => "L" + coordinate(m, probability(m, lowRate)));
+        markup += '<path d="' + [...upper, ...lower].join(" ") +
+            ' Z" fill="#78d6a5" opacity=".17" data-series="rate-band"/>';
     }
-    const area = line + "L" + x(60) + " " + base + " L" + x(0) + " " + base + " Z";
-    let markers = "";
-    for (const [seconds, fraction] of [[forecast.median_seconds, 0.5], [forecast.p90_seconds, 0.9]]) {
-        const minute = seconds / 60;
-        if (minute <= 60) {
-            markers += '<line x1="' + x(minute) + '" x2="' + x(minute) +
-                       '" y1="' + y(fraction) + '" y2="' + base +
-                       '" stroke="#78d6a5" stroke-dasharray="3 4" opacity=".6"/>' +
-                       '<circle cx="' + x(minute) + '" cy="' + y(fraction) +
-                       '" r="3" fill="#78d6a5"/>';
+    if (observed) {
+        // Exact right-continuous step function. The denominator also includes
+        // all intervals >60 minutes, so the curve need not finish at 100%.
+        let staircase = "M" + coordinate(0, 0);
+        for (const point of empirical.points) {
+            if (point.seconds > 3600) break;
+            staircase += " H" + x(point.seconds / 60).toFixed(2) +
+                " V" + y(point.count / count).toFixed(2);
+        }
+        staircase += " H" + x(60).toFixed(2);
+        markup += '<path d="' + staircase +
+            '" stroke="#a6a2ff" stroke-width="1.8" fill="none" data-series="empirical"/>';
+    }
+    if (model) {
+        const line = minutes.map((m, i) => (i ? "L" : "M") + coordinate(m, probability(m))).join(" ");
+        markup += '<path d="' + line +
+            '" stroke="#78d6a5" stroke-width="2.2" fill="none" data-series="model"/>';
+        for (const [seconds, fraction] of [[forecast.median_seconds, 0.5], [forecast.p90_seconds, 0.9]]) {
+            const minute = seconds / 60;
+            if (minute <= 60) {
+                markup += '<line x1="' + x(minute) + '" x2="' + x(minute) +
+                    '" y1="' + y(fraction) + '" y2="' + base +
+                    '" stroke="#78d6a5" stroke-dasharray="3 4" opacity=".75"/>' +
+                    '<circle cx="' + x(minute) + '" cy="' + y(fraction) +
+                    '" r="3.5" fill="#78d6a5"/>';
+            }
         }
     }
-
-    svg.innerHTML = grid +
-        '<path d="' + area + '" fill="#78d6a5" opacity=".13"/>' +
-        '<path d="' + line + '" stroke="#78d6a5" stroke-width="2.2" fill="none"/>' +
-        markers;
+    svg.innerHTML = markup;
 
     function read(minute) {
-        readout.textContent = "Innerhalb von " + fmt(minute, 1) + " min · " +
-            "ca. " + toTime(Date.now() + minute * 60000) + " · " +
-            (minute === 0 ? "0 %" : formatProbability(probability(minute)));
+        const parts = [fmt(minute, 1) + " min"];
+        if (model) {
+            parts.push("Modell ab jetzt: " + formatProbability(probability(minute)) +
+                " · bis ca. " + forecastTime(minute * 60, reference));
+        }
+        if (observed) {
+            let atMost = 0;
+            for (const point of empirical.points) {
+                if (point.seconds > minute * 60) break;
+                atMost = point.count;
+            }
+            parts.push("Historisch: " + fmt(atMost) + "/" + fmt(count) +
+                " Abstände (" + fmt(atMost / count * 100, 1) + " %)");
+        }
+        readout.textContent = parts.join(" · ");
     }
     read(60);
     svg.onpointermove = event => {
@@ -3500,8 +3601,7 @@ document.querySelectorAll("[data-block-range]").forEach(b => b.addEventListener(
 }));
 window.addEventListener("resize", () => {
     if (activeTab === "chain") {
-        drawBlockPlot(blockData || {});
-        drawBlockForecast(nodeConnected ? blockData?.forecast : null);
+        renderBlocks();
     }
 });
 window.addEventListener("resize", paintTrends);

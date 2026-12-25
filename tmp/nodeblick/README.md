@@ -334,37 +334,63 @@ Minuten, geglättet jede Minute; nur im geöffneten Peers- oder Netzwerk-Reiter)
 
 ## Blockabstände und Prognose
 
-Der Blockchain-Reiter enthält eine schmale Kachel mit dem zuletzt vollständig
-beobachteten Blockabstand, der geschätzten restlichen Wartezeit, dem
-50-%-Zeitpunkt und der Wahrscheinlichkeit eines neuen Blocks innerhalb der
-nächsten 60 Minuten. Die Kurve zeigt die kumulative Wahrscheinlichkeit, nicht
-einen garantierten Zeitpunkt. Darunter werden historische Blockabstände als
-einzelne Punkte dargestellt. Die Detailauswertung zeigt Mittelwert, Median,
-Extremwerte und eine Häufigkeitsverteilung. Der Zeitraum (24 Stunden, 7 oder
-30 Tage) gilt für die Analyse und Prognose; die globale Glättung beeinflusst
-nur den historischen Plot, nicht die Modellparameter.
+Der Blockchain-Reiter hebt drei Werte hervor: den letzten vollständig
+beobachteten Blockabstand und die Modell-Zeitpunkte für 50 % und 90 %
+Wahrscheinlichkeit eines neuen Blocks ab jetzt. Beide Zeitpunkte basieren
+auf demselben Bezugszeitpunkt und werden auf volle Minuten aufgerundet.
+Mittlere Wartezeit, beobachtete Rate und Wahrscheinlichkeit innerhalb von
+60 Minuten bleiben als Zusatzinformation sichtbar.
 
 Die Blockanalyse verwendet die bereits vorhandenen SQLite-Messwerte
-(15-Sekunden-Abtastung, ältere Daten 30 oder 60 Sekunden). Es werden keine neuen
-RPC-Methoden benötigt. Blockabstände beziehen sich auf die erste Beobachtung
-einer neuen Blockhöhe durch Nodeblick, nicht die exakte Mining-Zeit. Bei
-mehreren Blöcken zwischen zwei Messungen oder einer größeren Messlücke werden
-keine fiktiven Einzelintervalle erzeugt. Die explizite Information zum
-Synchronisierungszustand und der Block-Headerzeit wird ab diesem Update in zwei
-zusätzlichen nullable Spalten gespeichert; vorhandene Daten bleiben unverändert.
-Ältere Messungen werden konservativ anhand des Synchronisierungsfortschritts
-und Blockalters verwendet.
+(15-Sekunden-Abtastung, ältere Daten 30 oder 60 Sekunden). Es werden keine
+neuen RPC-Methoden oder Datenbank-Spalten benötigt. Blockabstände beziehen
+sich auf die erste Beobachtung der neuen Blockhöhe durch Nodeblick, nicht
+auf den exakten Mining-Zeitpunkt. Bei mehreren Blöcken zwischen zwei
+Messungen, Synchronisierung, erkannten Reorganisationen oder größeren
+Messlücken werden keine fiktiven Zwischenintervalle erzeugt. Die bereits
+vorhandenen Felder für Synchronisierung und Headerzeit werden verwendet;
+ältere Messungen werden konservativ anhand von Fortschritt und Blockalter
+beurteilt.
 
-Die beobachtete Ankunftsrate ist die Summe der Höhenfortschritte geteilt durch
-die erfasste, synchronisierte Messzeit. Die Prognose ist erst ab mindestens
-zehn Höhenfortschritten und einer Stunde Messzeit verfügbar. Unter der
-vereinfachenden Annahme einer konstanten Mining-Rate gilt für die
-Wahrscheinlichkeit eines neuen Blocks innerhalb der nächsten t Sekunden:
-P(T ≤ t) = 1 − exp(−t / mittlere_Wartezeit). Die Wartezeit beginnt jeweils
-jetzt; die bereits seit dem letzten Block verstrichene Zeit wird nicht
-abgezogen. Schwankungen der Hashrate, Reorganisationen, Lücken oder die
-zeitliche Auflösung können die Schätzung beeinflussen. Der zehnminütige
-Mainnet-Zielwert dient lediglich der Orientierung.
+**Modell:** Die beobachtete Blockrate λ = N / T ist der
+Maximum-Likelihood-Schätzer einer konstanten Poisson-Rate: N sind die
+Höhenfortschritte, T ist die gültige synchronisierte Messzeit in Sekunden.
+Auch beobachtete Wartezeiten ohne Block sowie mehrere Höhenfortschritte
+zwischen zwei aufeinanderfolgenden gültigen Messungen zählen. Größere
+Lücken werden weder als Zeit noch als Fortschritt eingerechnet.
+Für t Sekunden ab jetzt gilt:
+
+- P(T_Wartezeit ≤ t) = 1 − exp(−λt)
+- mittlere Wartezeit: 1 / λ
+- 50-%-Zeitpunkt: ln(2) / λ
+- 90-%-Zeitpunkt: ln(10) / λ
+
+Die grüne Kurve ist die kumulative Modellwahrscheinlichkeit. Das
+halbtransparente Band verwendet ein ungefähres 95-%-Intervall für die
+Rate, λ × exp(±1,96 / √N), aus dem Zählfehler im Poisson-Modell. Es ist
+kein garantierter Vorhersagebereich und berücksichtigt keine zukünftigen
+Hashrate- oder Schwierigkeitsänderungen. Die Exponentialverteilung ist
+gedächtnislos; seit dem letzten Block verstrichene Zeit wird nicht von
+den Quantilen abgezogen. Erst ab zehn Höhenfortschritten, einer Stunde
+gültiger Messzeit und einer aktuellen synchronisierten Messung (höchstens
+180 Sekunden alt) wird eine Live-Prognose angezeigt.
+
+**Datengrundlage:** Die violette Kurve ist die empirische kumulative
+Verteilung der vollständig beobachteten Blockabstände. Bei t Minuten
+zeigt sie den Anteil der Abstände ≤ t an. Auch Abstände über 60 Minuten
+bleiben im Nenner. Sie ist eine beschreibende Referenz aus demselben Messfenster, kein unabhängiger
+Modelltest und keine separate Prognose der Restwartezeit. Durch Messauflösung, fehlende kurze Abstände
+bei Mehrfachfortschritten und Randverluste bei langen Abständen kann die
+empirische Kurve verzerrt sein. Die Kurve bleibt bei einem Ausfall
+historisch lesbar, Modellkurve und Prognosezeitpunkte werden ausgeblendet.
+
+Der eigene Zeitraum (24 Stunden, 7 oder 30 Tage) gilt für beide Kurven.
+Die 24-Stunden-Schätzung reagiert schneller auf Änderungen, schwankt
+jedoch stärker; längere Zeiträume mischen ggf. unterschiedliche
+Mining-Raten. Die globale Glättung beeinflusst ausschließlich den
+separaten historischen Zeitplot, nicht die Modellparameter, Kennzahlen,
+empirische Verteilung oder Rohdaten. Der zehnminütige Mainnet-Zielwert
+dient nur der Orientierung.
 
 ## Quellcode-Übersicht
 
