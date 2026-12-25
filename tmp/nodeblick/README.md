@@ -90,6 +90,40 @@ IP ersetzen. Die Oberfläche ist absichtlich ohne Login, ausschließlich für ei
 LAN; über die LXC-/Proxmox-Firewall bei Bedarf auch Port 8080 auf dein Verwaltungsnetz beschränken.
 Kein Portforwarding.
 
+### Sicherheitsgrenzen
+
+Nodeblick verwendet den kleinen HTTP-Server der Python-Standardbibliothek und ist **kein
+öffentlicher Webdienst**. Keine Anmeldung und kein TLS werden für die lokale Oberfläche
+nachgerüstet; Zugriff durch andere Geräte im freigegebenen LAN bleibt möglich.
+
+- Der HTTP-Host muss der lokalen Ziel-IP, dem konfigurierten BIND_HOST oder dem LXC-Hostnamen
+  entsprechen. Zusätzliche private DNS-Aliase sind optional in /etc/nodeblick.env als
+  `WEB_ALLOWED_HOSTS=nodeblick.home.arpa,weiterer-alias.example` (ohne Port, keine Wildcards)
+  zulässig. Direktzugriff per IP funktioniert unverändert. Damit werden fremde DNS-Namen
+  abgewiesen, auch wenn sie auf die lokale IP umgebogen werden. Fremde Browser-Ursprünge
+  dürfen die API nicht per Fetch-Metadaten ansprechen; es gibt keine CORS-Freigabe.
+- Das ausgelieferte JavaScript wird per SHA-256-Hash in der Content-Security-Policy erlaubt.
+  Fremde Inline-Skripte, Inline-Ereignisattribute und externe Skripte sind nicht freigegeben.
+  Inline-CSS bleibt für die bestehende Oberfläche erforderlich. Peer- und RPC-Text wird
+  mittels textContent angezeigt; generiertes SVG verwendet Zahlen und feste Labels.
+- Maximal 16 HTTP-Verbindungen werden gleichzeitig bearbeitet, davon maximal acht
+  Historienabfragen und zwei gebündelte Netzwerkhistorien. Inaktive Sockets haben ein
+  10-Sekunden-Timeout. Überlast wird mit HTTP 503 beantwortet, statt beliebig weitere
+  Threads zu starten. Das begrenzt Ressourcenverbrauch, verhindert aber nicht jeden DoS.
+- RPC-/Kursantworten sind größenbegrenzt; nicht standardkonformes JSON, doppelte Felder
+  in Antwortumschlägen bzw. einzelnen JSON-Einträgen und ungültige RPC-Antwort-IDs werden
+  abgewiesen. Fehlerhafte Messwerte werden nicht
+  als gültige Zahlen gespeichert. Bei ausbleibenden Hauptmessungen zeigt der Status
+  nach spätestens 45 Sekunden veraltete Daten an.
+- Historien-Leseverbindungen öffnen SQLite im Nur-Lese-Modus. Große Abfragen lesen
+  in kurzen Batches, damit laufende Messungen nicht unnötig lange blockiert werden.
+  Das bestehende Datenbanklimit, alle Zeiträume und die tatsächlichen Messwerte bleiben
+  erhalten.
+
+Die Python-, SQLite-, OpenSSL- und Bitcoin-Core-Systempakete müssen weiterhin durch
+reguläre Sicherheitsupdates gepflegt werden. Eine öffentliche Bereitstellung benötigt
+ein separat abgestimmtes Konzept für Authentifizierung, TLS und Ressourcenlimits.
+
 Alle 15 Sekunden wird eine feste Anzahl von lesenden RPC-Methoden abgefragt. Schätzungen werden in
 sat/vB umgerechnet und sind keine Bestätigungsgarantie. Wenn die Node neu synchronisiert oder die
 Gebührenstatistik noch nicht ausreicht, fehlen einzelne Schätzungen. Orange kennzeichnet
@@ -110,7 +144,22 @@ dashboard.py, historydb.py, extra.py und index.html. Es legt das Datenverzeichni
 mit dem Eigentümer nodeblick an bzw. verwendet es weiter; die Datenbank wird nicht gelöscht. Es
 startet ausschließlich Nodeblick neu, nicht Bitcoin Core. /etc/nodeblick.env, die systemd-Unit und
 bitcoin.conf bleiben unangetastet. Bei einem direkt erkannten Startfehler stellt es die vorherige
-App wieder her. Nicht erneut install.sh ausführen.
+App wieder her. Gleichzeitige Updates werden durch eine Sperrdatei verhindert.
+Auch bei einem abfangbaren Signal (INT/TERM/HUP) während des Dateiaustauschs versucht das
+Skript, die vorherigen Dateien wiederherzustellen. Ein Stromausfall oder SIGKILL ist nicht
+abfangbar; hierfür bleibt die Sicherung unter /opt/nodeblick/.backup.* erhalten.
+Nicht erneut install.sh ausführen.
+
+Regressionstests sind im GitHub-Quellbaum neben nodeblick/ unter nodeblick-tests/
+abgelegt (nicht im Installationsarchiv). In diesem gemeinsamen Elternverzeichnis ausführen:
+
+    for test in nodeblick-tests/test_*.py; do python3 "$test" || break; done
+    node nodeblick-tests/test_ui.cjs
+
+Der JavaScript-Test benötigt Node.js nur auf dem Testsystem; die eigentliche App weiterhin
+nicht. Die Tests verwenden ausschließlich temporäre Dateien, synthetische RPC-Antworten
+und lokale Loopback-Verbindungen. Die simulierten Updater-Tests verändern keine echten
+Systempfade oder systemd-Dienste.
 
 Der BTC/EUR-Kurs wird aus https://api.kraken.com/0/public/Ticker?pair=XBTEUR im LXC alle 60 Sekunden
 abgefragt (HTTPS, keine Anmeldung, keine Weitergabe von RPC- oder Transaktionsdaten). Der letzte

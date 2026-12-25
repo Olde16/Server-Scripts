@@ -22,6 +22,7 @@ RANGES = {
 }
 SMOOTHINGS = (0, 60, 120, 300, 900, 3600)
 MAX_RAW_POINTS = 25000
+READ_BATCH = 4096
 OVERVIEW_BUCKETS = 1800
 GAP_SECONDS = 180
 BLOCK_RANGES = {"24h": 86400, "7d": 7 * 86400, "30d": 30 * 86400}
@@ -39,12 +40,24 @@ def history_window(period, now, start=None, end=None):
     return start, end
 
 
+def sample_number(value):
+    """SQLite stores only finite scalar measurements (or NULL for missing data)."""
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, int):
+        return value if -(2**63) <= value < 2**63 else None
+    if isinstance(value, float) and math.isfinite(value):
+        return value
+    return None
+
+
 def actual_samples(rows, gap_seconds=GAP_SECONDS):
     """Keep actual timestamps, and identify gaps, including missing metric values."""
     previous = None
     segment = 0
     missing = False
     for ts, val in rows:
+        val = sample_number(val)
         if val is None:
             missing = True
             continue
@@ -229,6 +242,9 @@ def block_observations(rows, start, end, smooth=0, session=None):
     segment = 0
 
     for ts, height, verification, synced, header_time, block_age in rows:
+        height, verification, synced, header_time, block_age = map(
+            sample_number, (height, verification, synced, header_time, block_age)
+        )
         # Legacy rows have no explicit IBD flag. Be conservative about using them.
         legacy_synced = (
             synced is None
@@ -355,7 +371,10 @@ class HistoryDB:
 
     @contextlib.contextmanager
     def connect(self, write=False):
-        db = sqlite3.connect(self.path, timeout=3)
+        if write:
+            db = sqlite3.connect(self.path, timeout=3)
+        else:
+            db = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True, timeout=3)
         try:
             db.execute("PRAGMA busy_timeout=3000")
             db.execute("PRAGMA temp_store=MEMORY")
@@ -367,6 +386,10 @@ class HistoryDB:
                 actual = db.execute(f"PRAGMA max_page_count={max_pages}").fetchone()[0]
                 if actual > max_pages:
                     raise sqlite3.DatabaseError("Bestehende Historie überschreitet das Größenlimit")
+            else:
+                # The HTTP read path is never permitted to write, even if a
+                # future SQL change accidentally includes a modifying statement.
+                db.execute("PRAGMA query_only=ON")
             yield db
         finally:
             db.close()
@@ -444,7 +467,7 @@ class HistoryDB:
                     if now - self.last_cleanup >= 3600:
                         self._prune(db, now)
                         self.last_cleanup = now
-                    values = [now] + [point.get(key) for key in columns]
+                    values = [now] + [sample_number(point.get(key)) for key in columns]
                     sql = f"INSERT OR REPLACE INTO {table} (ts,{','.join(columns)}) VALUES ({','.join('?' for _ in values)})"
                     try:
                         with db:
@@ -458,7 +481,7 @@ class HistoryDB:
                         with db:
                             db.execute(sql, values)
                 self.error = None
-            except (sqlite3.Error, OSError):
+            except (sqlite3.Error, OSError, TypeError, ValueError, OverflowError):
                 self._failed("Historie konnte nicht gespeichert werden; Live-Daten bleiben verfügbar.")
 
     def resources(self, now=None):
@@ -487,6 +510,7 @@ class HistoryDB:
                     "SELECT ts,sent_gb,received_gb,up_mbps,down_mbps FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts",
                     (start, now)
                 ).fetchall()
+                rows = [(row[0], *(sample_number(value) for value in row[1:])) for row in rows]
                 peer = db.execute(
                     "SELECT SUM(seconds), " + ", ".join(f"SUM({k})" for k in TRAFFIC_COLUMNS) + " FROM peer_traffic WHERE ts - seconds >= ? AND ts <= ?",
                     (start, now)
@@ -529,11 +553,10 @@ class HistoryDB:
             return {"error": self.error or "Historie nicht verfügbar."}
         try:
             with self.connect() as db:
-                rows = db.execute(
-                    "SELECT ts, height, verification_pct, chain_synced, "
-                    "block_header_time, block_age_min FROM samples "
-                    "WHERE ts BETWEEN ? AND ? ORDER BY ts",
-                    (start, now),
+                rows = self._read_batches(
+                    db, "samples",
+                    ("height", "verification_pct", "chain_synced", "block_header_time", "block_age_min"),
+                    start, now,
                 )
                 return block_observations(rows, start, now, smooth, session)
         except (sqlite3.Error, OSError):
@@ -573,6 +596,22 @@ class HistoryDB:
             result["points"].append(point)
             previous_segment = segment
 
+    @staticmethod
+    def _read_batches(db, table, columns, start, end):
+        """Read ordered rows in short batches instead of holding a read lock
+        for an entire long chart calculation. Identifiers are internal only."""
+        cursor_ts = start - 1
+        sql = (
+            f"SELECT ts,{','.join(columns)} FROM {table} "
+            "WHERE ts > ? AND ts <= ? ORDER BY ts LIMIT ?"
+        )
+        while True:
+            batch = db.execute(sql, (cursor_ts, end, READ_BATCH)).fetchall()
+            if not batch:
+                return
+            yield from batch
+            cursor_ts = batch[-1][0]
+
     def _read_series(self, db, result, until, session, smooth):
         # Both identifiers are selected exclusively from the validated metric list.
         metric, start = result["metric"], result["start"]
@@ -581,10 +620,7 @@ class HistoryDB:
             f"SELECT COUNT({metric}) FROM {table} WHERE ts BETWEEN ? AND ?",
             (start, until)
         ).fetchone()[0]
-        rows = db.execute(
-            f"SELECT ts,{metric} FROM {table} WHERE ts BETWEEN ? AND ? ORDER BY ts",
-            (start, until)
-        )
+        rows = self._read_batches(db, table, (metric,), start, until)
         self._populate_series(result, rows, count, until, session, smooth)
 
     def query(self, period, metric, before=None, *, start=None, end=None, smooth=0, session=None):

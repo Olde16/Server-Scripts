@@ -27,11 +27,53 @@ def now_iso():
 
 
 def number(value):
-    return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else None
+    """Accept only finite JSON numbers, never bools or arbitrary strings."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return None
+    try:
+        return value if math.isfinite(value) else None
+    except OverflowError:
+        return None
 
 
 class RPCError(RuntimeError):
-    pass
+    """An RPC failure with a deliberate, safe status message."""
+
+
+def reject_constant(_value):
+    raise ValueError("Non-standard JSON number")
+
+
+def finite_float(value):
+    result = float(value)
+    if not math.isfinite(result):
+        raise ValueError("Non-finite JSON number")
+    return result
+
+
+def unique_object(pairs):
+    """JSON-RPC response fields must not have ambiguous duplicate names."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON object key")
+        result[key] = value
+    return result
+
+
+def load_json(data):
+    return json.loads(
+        data, parse_constant=reject_constant, parse_float=finite_float,
+        object_pairs_hook=unique_object,
+    )
+
+
+def read_limited(response, maximum):
+    """Read one bounded response, rejecting truncation rather than parsing it."""
+    data = response.read(maximum + 1)
+    if len(data) > maximum:
+        raise RPCError("RPC- oder API-Antwort zu groß.")
+    return data
 
 
 def rpc_request(core, method, params, timeout):
@@ -59,6 +101,10 @@ def rpc_request(core, method, params, timeout):
 def nonnegative(value):
     value = number(value)
     return value if value is not None and value >= 0 else None
+
+
+def peer_text(value, limit):
+    return value[:limit] if isinstance(value, str) and value else "—"
 
 
 def positive_timestamp(value):
@@ -105,13 +151,10 @@ def peer_relay_summary(peers, local_relay):
 def peer_stats(core):
     conn, response = rpc_request(core, "getpeerinfo", [], 10)
     try:
-        raw = response.read(4 * 1024**2 + 1)
-        if len(raw) > 4 * 1024**2:
-            raise RPCError("Peer-Antwort zu groß.")
-        envelope = json.loads(raw)
+        envelope = load_json(read_limited(response, 4 * 1024**2))
     finally:
         conn.close()
-    if envelope.get("id") != "getpeerinfo" or envelope.get("error") or not isinstance(envelope.get("result"), list):
+    if not isinstance(envelope, dict) or envelope.get("id") != "getpeerinfo" or envelope.get("error") or not isinstance(envelope.get("result"), list):
         raise RPCError("getpeerinfo nicht verfügbar.")
     peers = []
     counters = {}
@@ -148,21 +191,21 @@ def peer_stats(core):
                 for direction, field in message_fields
             }
         peers.append({
-            "id": p.get("id"),
-            "inbound": bool(p.get("inbound")),
-            "version": str(p.get("subver") or "—")[:128],
-            "network": str(p.get("network") or "—")[:24],
-            "transport": str(p.get("transport_protocol_type") or "—")[:16],
-            "ping_ms": ping * 1000 if ping is not None and ping >= 0 else None,
+            "id": number(p.get("id")),
+            "inbound": p.get("inbound") is True,
+            "version": peer_text(p.get("subver"), 128),
+            "network": peer_text(p.get("network"), 24),
+            "transport": peer_text(p.get("transport_protocol_type"), 16),
+            "ping_ms": number(ping * 1000) if ping is not None and ping >= 0 else None,
             "conntime": conntime,
             "age_min": max(0, (time.time() - conntime) / 60) if conntime is not None else None,
             "sent": number(p.get("bytessent")),
             "received": number(p.get("bytesrecv")),
-            "fee_filter": round(fee_filter * 100_000, 4) if fee_filter is not None else None,
+            "fee_filter": number(round(fee_filter * 100_000, 4)) if fee_filter is not None else None,
             "relaytxes": p["relaytxes"] if isinstance(p.get("relaytxes"), bool) else None,
             "services": flags,
             "service_bits": str(p["services"])[:32] if isinstance(p.get("services"), str) else None,
-            "connection_type": str(p.get("connection_type") or "—")[:48],
+            "connection_type": peer_text(p.get("connection_type"), 48),
             "synced_blocks": nonnegative(p.get("synced_blocks")),
             "last_transaction": positive_timestamp(p.get("last_transaction")),
             "last_block": positive_timestamp(p.get("last_block"))
@@ -185,7 +228,10 @@ class JsonStream:
     """Incremental JSON object reader; peak memory is a chunk plus a single entry."""
     def __init__(self, response, max_bytes=HISTOGRAM_MAX_BYTES):
         self.response = response
-        self.decoder = json.JSONDecoder()
+        self.decoder = json.JSONDecoder(
+            parse_constant=reject_constant, parse_float=finite_float,
+            object_pairs_hook=unique_object,
+        )
         self.utf8 = codecs.getincrementaldecoder("utf-8")()
         self.buf = ""
         self.pos = self.total = 0
@@ -261,7 +307,11 @@ def histogram_stream(response):
     valid = 0
     got_result = False
     reply_id = None
+    envelope_keys = set()
     for key in reader.keys():
+        if key in envelope_keys or len(envelope_keys) >= 16:
+            raise ValueError("Invalid RPC response envelope")
+        envelope_keys.add(key)
         if key == "result":
             if reader.peek() != "{":
                 raise RPCError("getrawmempool nicht verfügbar.")
@@ -278,13 +328,20 @@ def histogram_stream(response):
                 if vsize is None:
                     weight = number(tx.get("weight"))
                     vsize = math.ceil(weight / 4) if weight is not None else number(tx.get("vsize"))
-                fee = number((tx.get("fees") or {}).get("base"))
+                fees = tx.get("fees")
+                fee = number(fees.get("base")) if isinstance(fees, dict) else None
                 entered = number(tx.get("time"))
                 if vsize is None or vsize <= 0 or fee is None or fee < 0:
                     continue
-                rate = round(fee * 100_000_000) / vsize
+                fee_sat = number(fee * 100_000_000)
+                rate = number(round(fee_sat) / vsize) if fee_sat is not None else None
+                if rate is None:
+                    continue
                 index = sum(rate >= boundary for boundary in BIN_LIMITS)
-                bins[index]["vbytes"] += vsize
+                volume = number(bins[index]["vbytes"] + vsize)
+                if volume is None:
+                    raise ValueError("Invalid virtual size total")
+                bins[index]["vbytes"] = volume
                 bins[index]["transactions"] += 1
                 valid += 1
                 if entered is not None:
@@ -500,6 +557,8 @@ class ExtraStats:
             TypeError,
             KeyError,
             AttributeError,
+            OverflowError,
+            RecursionError,
             http.client.HTTPException
         ) as err:
             if key == "peer":

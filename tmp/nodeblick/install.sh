@@ -36,12 +36,23 @@ if [[ -e /etc/nodeblick.env ]]; then
     exit 1
 fi
 
+# Vor Änderungen prüfen, ob alle ausgelieferten Programmdateien lesbar sind.
+python3 - dashboard.py historydb.py extra.py <<'PYCODE'
+from pathlib import Path
+import sys
+
+for path in sys.argv[1:]:
+    compile(Path(path).read_bytes(), path, "exec")
+PYCODE
+grep -q 'id="chart"' index.html
+test -r nodeblick.service
+
 # Eigener, nicht interaktiv anmeldbarer Dienstbenutzer.
 if ! id nodeblick >/dev/null 2>&1; then
     useradd --system --user-group --no-create-home --shell /usr/sbin/nologin nodeblick
 fi
 
-install -d -m 755 /opt/nodeblick
+install -d -o root -g root -m 755 /opt/nodeblick
 install -d -o nodeblick -g nodeblick -m 750 /var/lib/nodeblick
 install -m 644 dashboard.py historydb.py extra.py index.html /opt/nodeblick/
 install -m 644 nodeblick.service /etc/systemd/system/nodeblick.service
@@ -54,6 +65,7 @@ import hmac
 import os
 import secrets
 import sys
+import tempfile
 from pathlib import Path
 
 node, lxc = sys.argv[1:]
@@ -96,8 +108,17 @@ rpcwhitelist={user}:{methods}
 rpcwhitelistdefault=0
 """
 config_example = Path("/root/nodeblick-bitcoin.conf.txt")
-config_example.write_text(conf)
-config_example.chmod(0o600)
+# Atomar ersetzen, statt einem eventuell vorhandenen Symlink zu folgen.
+with tempfile.NamedTemporaryFile(
+    mode="w", dir=config_example.parent, prefix=".nodeblick-conf-", delete=False
+) as file:
+    temporary = Path(file.name)
+    try:
+        file.write(conf)
+        file.flush()
+        os.replace(temporary, config_example)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 print("\nDiese Zeilen in die bestehende bitcoin.conf der Bitcoin-VM übernehmen (nicht ersetzen):\n")
 print(conf)

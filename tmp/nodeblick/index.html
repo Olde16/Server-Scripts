@@ -2498,6 +2498,8 @@ function chart() {
         const a = historic.at( - 1), q = live[0];
         markup += '<path d="M' + px(a.ts) + ' ' + py(a.value) + ' L' + px(q.ts) + ' ' + py(q.value) + '" stroke="#a6a2ff" stroke-width="1.5" stroke-dasharray="3 4" opacity=".8" fill="none"/>';
     }
+    // Chart markup contains only numeric coordinates, locale-formatted
+    // numbers/dates and fixed labels. Peer/RPC text is inserted via textContent.
     svg.innerHTML = markup;
     svg._plot = {
         start,
@@ -3249,7 +3251,7 @@ function renderResources() {
     $("uploadTarget").textContent = target?.target === 0 ? "Kein Ziel (0)": dataSize(target?.target);
     $("uploadReached").textContent = target?.target === 0 ? "—": target?.target_reached === true ? "Ja": target?.target_reached === false ? "Nein": "—";
     $("uploadHistory").textContent = target?.serve_historical_blocks === true ? "Ja": target?.serve_historical_blocks === false ? "Nein": "—";
-    $("uploadLeft").textContent = target?.target > 0 ? dataSize(target.bytes_left_in_cycle) + " · " + duration(target.time_left_in_cycle / 60): "—";
+    $("uploadLeft").textContent = target?.target > 0 ? dataSize(target.bytes_left_in_cycle) + " · " + duration(valid(target.time_left_in_cycle) ? target.time_left_in_cycle / 60 : null): "—";
     const hours = stats.hours || [], root = $("hourPlot");
     root.replaceChildren();
     const max = Math.max(0, ...hours.flatMap(h => [h.sent_gb || 0, h.received_gb || 0]));
