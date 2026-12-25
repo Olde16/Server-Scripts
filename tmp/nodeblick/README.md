@@ -281,7 +281,7 @@ an bitcoin.conf, /etc/nodeblick.env oder der bestehenden Service-Unit.
 
 ## Netzwerkvergleich: IPv4, IPv6, Tor und I2P
 
-Im Netzwerk-Reiter werden die vier Netztypen nebeneinander ausgewertet:
+In den Reitern „Peers“ und „Netzwerk“ werden die vier Netztypen nebeneinander ausgewertet:
 Anzahl der Peers, eingehende und ausgehende Verbindungen, Median der vorhandenen
 Ping-Messungen sowie Download und Upload. Der Median reagiert weniger stark
 auf einzelne langsame Peers. Der bisherige arithmetische Mittelwert bleibt
@@ -317,7 +317,11 @@ Die bisherigen Tabellen werden nicht neu aufgebaut; die neue Historie
 beginnt mit dem Update. Gesamtlimit (900 MiB) und Aufbewahrung (365 Tage)
 gelten gemeinsam für alle Tabellen. Keinerlei Peer-Adressen werden gespeichert.
 
-Sechs Vergleichsdiagramme verwenden dieselben festen Netzwerkfarben
+Vier Vergleichsdiagramme im Peers-Reiter zeigen Anzahl, eingehende und
+ausgehende Peers sowie Median-Latenz je Netztyp. Die zwei Vergleichsdiagramme
+im Netzwerk-Reiter zeigen Download und Upload je Netztyp. Die aktuelle
+Vergleichstabelle bleibt im Netzwerk-Reiter als gemeinsame Übersicht.
+Alle sechs Diagramme verwenden dieselben festen Netzwerkfarben
 (IPv4 blau, IPv6 grün, Tor violett und I2P amber). Historische Linien sind
 gestrichelt, seit dem Seitenaufruf erhaltene Werte durchgezogen. Zeitraum
 und Glättung verwenden die vorhandenen globalen Einstellungen. Im Reiter
@@ -325,7 +329,7 @@ und Glättung verwenden die vorhandenen globalen Einstellungen. Im Reiter
 Zeiträumen bleiben echte Extremwerte in der Übersicht erhalten. Der Browser
 verwendet den letzten Stundenpuffer für laufende Aktualisierungen und fragt
 die vollständige Vergleichshistorie gebündelt seltener ab (roh alle fünf
-Minuten, geglättet jede Minute; jeweils nur im geöffneten Netzwerk-Reiter).
+Minuten, geglättet jede Minute; nur im geöffneten Peers- oder Netzwerk-Reiter).
 
 
 ## Blockabstände und Prognose

@@ -1522,6 +1522,11 @@ footer {
                     </div>
                 </div>
                 <div class="trendgrid" id="trends-peers"></div>
+                <div class="legend network-legend">
+                    <span><i class="network-past"></i>Historisch (SQLite)</span>
+                    <span><i></i>Seit Seitenaufruf</span>
+                </div>
+                <div class="trendgrid" id="peersComparisons"></div>
             </section>
             <section class="page" id="page-network" data-page="network" role="tabpanel" aria-labelledby="tab-network" hidden>
                 <div class="pagehead">
@@ -2724,15 +2729,22 @@ const networkTypes = [
     {key: "onion", label: "Tor", color: "#b69aff"},
     {key: "i2p", label: "I2P", color: "#f4b65d"}
 ];
-const networkGraphSpecs = [
-    ["Peers gesamt", "peers", ""],
-    ["Eingehende Peers", "inbound", ""],
-    ["Ausgehende Peers", "outbound", ""],
-    ["Median-Latenz", "median_ping_ms", "ms"],
-    ["Download", "down_mbps", "Mbit/s"],
-    ["Upload", "up_mbps", "Mbit/s"]
-];
-const networkChartCards = [];
+// Peer counts and latency describe connections; only bandwidth belongs to
+// the network tab. Both tabs use the same history request and colour scheme.
+const networkGraphSpecs = {
+    peers: [
+        ["Peers je Netzwerk", "peers", ""],
+        ["Eingehende Peers je Netzwerk", "inbound", ""],
+        ["Ausgehende Peers je Netzwerk", "outbound", ""],
+        ["Median-Latenz je Netzwerk", "median_ping_ms", "ms"]
+    ],
+    network: [
+        ["Download je Netzwerk", "down_mbps", "Mbit/s"],
+        ["Upload je Netzwerk", "up_mbps", "Mbit/s"]
+    ]
+};
+const networkChartCards = {peers: [], network: []};
+const hasNetworkComparisons = tab => Object.hasOwn(networkGraphSpecs, tab);
 const networkCache = new Map();
 
 function networkKey(network, field) {
@@ -2782,10 +2794,12 @@ function networkValue(value, label) {
     return fmt(value, 2);
 }
 
-function buildNetworkCharts() {
-    if (networkChartCards.length) return;
-    const root = $("networkComparisons");
-    for (const [title, field, units] of networkGraphSpecs) {
+function buildNetworkCharts(tab) {
+    if (!hasNetworkComparisons(tab)) return;
+    const cards = networkChartCards[tab];
+    if (cards.length) return;
+    const root = $(tab + "Comparisons");
+    for (const [title, field, units] of networkGraphSpecs[tab]) {
         const card = el("section", "card trendcard");
         const heading = el("h2", null, title + (units ? " · " + units : ""));
         const values = el("div", "network-values");
@@ -2807,7 +2821,7 @@ function buildNetworkCharts() {
         plot.append(empty, svg);
         card.append(heading, values, plot, note);
         root.append(card);
-        networkChartCards.push({field, units, readouts, plot, svg, empty, note});
+        cards.push({field, units, readouts, plot, svg, empty, note});
     }
 }
 
@@ -2917,9 +2931,10 @@ function paintNetworkChart(card) {
     card.svg.onpointerleave = showLatest;
 }
 
-function paintNetworkCharts() {
-    buildNetworkCharts();
-    for (const card of networkChartCards) paintNetworkChart(card);
+function paintNetworkCharts(tab = activeTab) {
+    if (!hasNetworkComparisons(tab)) return;
+    buildNetworkCharts(tab);
+    for (const card of networkChartCards[tab]) paintNetworkChart(card);
 }
 
 async function loadNetworkHistory() {
@@ -2939,7 +2954,7 @@ async function loadNetworkHistory() {
         entry.data = {...entry.data, error: "Netzwerkhistorie momentan nicht erreichbar."};
     } finally {
         entry.pending = false;
-        if (activeTab === "network" && networkCache.get(networkCacheKey()) === entry) paintNetworkCharts();
+        if (hasNetworkComparisons(activeTab) && networkCache.get(networkCacheKey()) === entry) paintNetworkCharts();
     }
 }
 
@@ -3061,12 +3076,12 @@ function paintTrend(c) {
 
 function paintTrends() {
     for (const c of trendCards[activeTab] || []) paintTrend(c);
-    if (activeTab === "network") paintNetworkCharts();
+    if (hasNetworkComparisons(activeTab)) paintNetworkCharts();
 }
 
 async function loadTrends() {
     const tab = activeTab, range = trendRange, mode = smoothing;
-    if (tab === "network") loadNetworkHistory();
+    if (hasNetworkComparisons(tab)) loadNetworkHistory();
     for (const c of trendCards[tab] || []) {
         const key = c.key, id = trendCacheKey(range, key), existing = trendCache.get(id);
         if (existing && (existing.pending || Date.now() - existing.time < (smoothing ? 30000: 60000))) continue;
