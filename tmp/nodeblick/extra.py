@@ -16,7 +16,6 @@ from historydb import INTERVAL, NETWORK_GAP_SECONDS, NETWORK_TYPES, TRAFFIC_GROU
 LOG = logging.getLogger("nodeblick")
 PEER_INTERVAL = INTERVAL
 HISTOGRAM_INTERVAL = 30
-HISTOGRAM_MAX_TXS = 150_000
 HISTOGRAM_MAX_BYTES = 160 * 1024**2
 BIN_LIMITS = (0.1, 0.5, 1, 2, 5, 10)
 BIN_LABELS = ("< 0,1", "0,1–< 0,5", "0,5–< 1", "1–< 2", "2–< 5", "5–< 10", "≥ 10")
@@ -319,8 +318,6 @@ def histogram_stream(response):
             for _txid in reader.keys():
                 tx = reader.value()
                 count += 1
-                if count > HISTOGRAM_MAX_TXS:
-                    raise RPCError("Gebührenverteilung pausiert: sehr großer Mempool.")
                 if not isinstance(tx, dict):
                     continue
                 # Core 32+ exposes explicit BIP141 vsize. Prefer actual weight on older versions.
@@ -537,8 +534,8 @@ class ExtraStats:
                 count, syncing, connected = self.count, self.syncing, self.connected
             if not connected or syncing:
                 raise RPCError("Wartet auf eine synchronisierte Node.")
-            if key == "histogram" and (count is None or count > HISTOGRAM_MAX_TXS):
-                raise RPCError("Gebührenverteilung pausiert: über 150.000 Transaktionen.")
+            if key == "histogram" and count is None:
+                raise RPCError("Wartet auf eine gültige Mempool-Statistik.")
             result = peer_stats(self.core) if key == "peer" else histogram(self.core)
             if key == "peer":
                 timestamp = int(time.time())

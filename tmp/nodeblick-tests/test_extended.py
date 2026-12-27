@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen
 from urllib.error import HTTPError
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"nodeblick"))
-from extra import histogram_stream, ExtraStats, RPCError, BIN_LIMITS, HISTOGRAM_MAX_TXS, peer_relay_summary
+from extra import histogram_stream, ExtraStats, RPCError, BIN_LIMITS, peer_relay_summary
 from historydb import HistoryDB, METRICS
 from dashboard import State, Core, Handler, PriceFeed, aggregate
 
@@ -26,6 +26,30 @@ assert h["recent_avg_vb"] == (130+229)/2
 assert sum(b["vbytes"] for b in h["bins"]) == sum(100+i for i in range(130))
 assert sum(b["transactions"] for b in h["bins"]) == 130
 assert histogram_stream(io.BytesIO(b'{"result":{},"id":"getrawmempool"}'))["transactions"]==0
+
+# Exercise both the scheduled RPC poll and streaming parser above the old limit.
+large_count = 150_001
+entry = b'{"vsize_bip141":200,"time":1700000000,"fees":{"base":0.000002}}'
+large_response = io.BytesIO()
+large_response.write(b'{"result":{')
+for i in range(large_count):
+    if i:
+        large_response.write(b',')
+    large_response.write(f'"{i:064x}":'.encode() + entry)
+large_response.write(b'},"id":"getrawmempool"}')
+large_response.seek(0)
+large_stats = ExtraStats(None)
+large_stats.update_core(large_count, False, True)
+with patch("extra.rpc_request", return_value=(io.BytesIO(), large_response)):
+    large_stats.poll("histogram")
+large_histogram = large_stats.response()["histogram"]
+assert not large_histogram["stale"], large_histogram["error"]
+assert large_histogram["data"]["transactions"] == large_count
+assert sum(b["transactions"] for b in large_histogram["data"]["bins"]) == large_count
+assert sum(b["vbytes"] for b in large_histogram["data"]["bins"]) == large_count * 200
+assert large_histogram["data"]["recent_avg_vb"] == 200
+large_response.close()
+
 for bad in (b'{"result":{}, "id":"wrong"}', b'{"result":{"x":{}},"id":"getrawmempool"}',b'{"result":null,"error":{"message":"denied"}}'):
     try: histogram_stream(Tiny(bad))
     except (ValueError,RPCError): pass
